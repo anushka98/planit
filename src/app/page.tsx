@@ -9,6 +9,7 @@ import { Dashboard } from "@/components/Dashboard";
 export default function HomePage() {
   const { theme, setTheme } = useTheme();
   const darkMode = theme === "dark";
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const toggleDarkMode = () => {
     setTheme(darkMode ? "light" : "dark");
@@ -16,9 +17,18 @@ export default function HomePage() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      <Sidebar activeTab="dashboard" onTabChange={() => {}} />
+      <Sidebar 
+        activeTab="dashboard" 
+        onTabChange={() => {}} 
+        isMobileOpen={isMobileSidebarOpen}
+        onMobileClose={() => setIsMobileSidebarOpen(false)}
+      />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header darkMode={darkMode} onToggleDarkMode={toggleDarkMode} />
+        <Header 
+          darkMode={darkMode} 
+          onToggleDarkMode={toggleDarkMode}
+          onMenuClick={() => setIsMobileSidebarOpen(true)}
+        />
         <main className="flex-1 overflow-y-auto">
           <Dashboard />
         </main>

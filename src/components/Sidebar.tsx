@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
@@ -9,12 +9,15 @@ import {
   CheckSquare, 
   Briefcase, 
   DollarSign, 
-  Settings 
+  Settings,
+  X
 } from "lucide-react";
 
 interface SidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
 const menuItems = [
@@ -26,18 +29,29 @@ const menuItems = [
   { id: "settings", label: "Settings", icon: Settings, href: "/settings" },
 ];
 
-export function Sidebar({ activeTab }: SidebarProps) {
+export function Sidebar({ activeTab, isMobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
   
-  return (
+  const sidebarContent = (
     <motion.aside
       initial={{ x: -20, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      className="w-64 bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] h-screen flex flex-col"
+      exit={{ x: -300, opacity: 0 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      className="w-64 bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] h-screen flex flex-col relative z-50"
     >
+      {/* Close button for mobile */}
+      <button
+        onClick={onMobileClose}
+        className="lg:hidden absolute top-4 right-4 p-2 rounded-lg hover:bg-[var(--sidebar-accent)] transition-colors"
+        aria-label="Close menu"
+      >
+        <X className="w-5 h-5" strokeWidth={1.5} />
+      </button>
+
       {/* Logo */}
       <div className="p-8 border-b border-[var(--sidebar-border)]">
-        <Link href="/">
+        <Link href="/" onClick={onMobileClose}>
           <h1 className="text-3xl cursor-pointer" style={{ fontFamily: 'var(--font-serif)' }}>
             PlanIt!
           </h1>
@@ -52,7 +66,7 @@ export function Sidebar({ activeTab }: SidebarProps) {
           const isActive = pathname === item.href || activeTab === item.id;
           
           return (
-            <Link key={item.id} href={item.href}>
+            <Link key={item.id} href={item.href} onClick={onMobileClose}>
               <motion.div
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer ${
                   isActive
@@ -70,5 +84,34 @@ export function Sidebar({ activeTab }: SidebarProps) {
         })}
       </nav>
     </motion.aside>
+  );
+
+  return (
+    <>
+      {/* Desktop sidebar - always visible */}
+      <div className="hidden lg:block">
+        {sidebarContent}
+      </div>
+
+      {/* Mobile sidebar - with backdrop */}
+      <AnimatePresence>
+        {isMobileOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={onMobileClose}
+              className="lg:hidden fixed inset-0 bg-black/50 z-40"
+            />
+            {/* Sidebar */}
+            <div className="lg:hidden fixed inset-y-0 left-0 z-50">
+              {sidebarContent}
+            </div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
