@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlanIt! - Plan every event, beautifully.</title>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    :root {
+      --font-serif: 'Playfair Display', serif;
+      --font-sans: 'Inter', sans-serif;
+      
+      --background: #ffffff;
+      --foreground: #2c2c2c;
+      --card: #ffffff;
+      --card-foreground: #2c2c2c;
+      --border: rgba(0, 0, 0, 0.08);
+      --muted-foreground: #6c757d;
+      
+      --sage-green: #9CAF88;
+      --blush-pink: #E8B4B8;
+      --muted-gold: #D4AF7A;
+      --cream: #FAF9F6;
+      --light-sage: #d4dfc9;
+      --light-blush: #f5e1e3;
+      --light-gold: #f0e5d3;
+      
+      --sidebar: #fafafa;
+      --sidebar-border: rgba(0, 0, 0, 0.06);
+      --accent: #e9ecef;
+    }
+    
+    .dark {
+      --background: #1a1a1a;
+      --foreground: #f5f5f5;
+      --card: #262626;
+      --card-foreground: #f5f5f5;
+      --border: rgba(255, 255, 255, 0.1);
+      --muted-foreground: #a3a3a3;
+      --cream: #1a1a1a;
+      --light-sage: #3a4535;
+      --light-blush: #4a3a3b;
+      --light-gold: #4a4335;
+      --sidebar: #1f1f1f;
+      --sidebar-border: rgba(255, 255, 255, 0.08);
+      --accent: #404040;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--background);
+      color: var(--foreground);
+      overflow: hidden;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-serif);
+    }
+    
+    .card {
+      background: var(--card);
+      color: var(--card-foreground);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+    }
+    
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 0.5rem;
+      padding: 0.25rem 0.625rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid;
+    }
+    
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      outline: none;
+    }
+    
+    .btn-primary {
+      background-color: var(--sage-green);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+    
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--foreground);
+    }
+    
+    .btn-outline:hover {
+      background: var(--accent);
+    }
+    
+    .btn-ghost {
+      background: transparent;
+      color: var(--foreground);
+    }
+    
+    .btn-ghost:hover {
+      background: var(--accent);
+    }
+    
+    input, textarea, select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      color: var(--foreground);
+      outline: none;
+      width: 100%;
+    }
+    
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--sage-green);
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    th, td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    th {
+      background: rgba(0, 0, 0, 0.02);
+      font-weight: 500;
+    }
+    
+    .dark th {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    
+    tr:hover {
+      background: rgba(0, 0, 0, 0.01);
+    }
+    
+    .dark tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    
+    .modal-content {
+      background: var(--card);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: 0.4s;
+      border-radius: 24px;
+    }
+    
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.4s;
+      border-radius: 50%;
+    }
+    
+    input:checked + .slider {
+      background-color: var(--sage-green);
+    }
+    
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+    
+    .recharts-surface {
+      overflow: visible;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React and ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Recharts -->
+  <script src="https://unpkg.com/recharts@2.5.0/dist/Recharts.js"></script>
+  
+  <!-- Lucide Icons (as React components) -->
+  <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.js"></script>
+  
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const { 
+      LayoutDashboard, Users, CheckSquare, Briefcase, DollarSign, Settings,
+      Calendar, MapPin, Moon, Sun, Plus, Search, Download, Phone, Mail,
+      User, CheckCircle2, Clock, TrendingUp, TrendingDown
+    } = lucideReact;
+    const { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = Recharts;
+
+    // Sidebar Component
+    function Sidebar({ activeTab, onTabChange }) {
+      const menuItems = [
+        { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { id: "guests", label: "Guests", icon: Users },
+        { id: "tasks", label: "Tasks", icon: CheckSquare },
+        { id: "vendors", label: "Vendors", icon: Briefcase },
+        { id: "budget", label: "Budget", icon: DollarSign },
+        { id: "settings", label: "Settings", icon: Settings },
+      ];
+
+      return (
+        <aside className="w-64 h-screen border-r flex flex-col" style={{ background: 'var(--sidebar)', borderColor: 'var(--sidebar-border)' }}>
+          <div className="p-8 border-b" style={{ borderColor: 'var(--sidebar-border)' }}>
+            <h1 className="text-3xl" style={{ fontFamily: 'var(--font-serif)' }}>PlanIt!</h1>
+            <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>Plan every event, beautifully.</p>
+          </div>
+          
+          <nav className="flex-1 p-4 space-y-1">
+            {menuItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onTabChange(item.id)}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all"
+                  style={{
+                    background: isActive ? 'var(--sage-green)' : 'transparent',
+                    color: isActive ? 'white' : 'var(--foreground)'
+                  }}
+                  onMouseEnter={(e) => !isActive && (e.currentTarget.style.background = 'var(--accent)')}
+                  onMouseLeave={(e) => !isActive && (e.currentTarget.style.background = 'transparent')}
+                >
+                  <Icon size={20} strokeWidth={1.5} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+      );
+    }
+
+    // Header Component
+    function Header({ darkMode, onToggleDarkMode }) {
+      return (
+        <header className="h-16 border-b flex items-center justify-between px-8" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2" style={{ color: 'var(--muted-foreground)' }}>
+              <Calendar size={16} strokeWidth={1.5} />
+              <span className="text-sm">December 15, 2025</span>
+            </div>
+            <div className="flex items-center gap-2" style={{ color: 'var(--muted-foreground)' }}>
+              <MapPin size={16} strokeWidth={1.5} />
+              <span className="text-sm">Grand Ballroom, NYC</span>
+            </div>
+          </div>
+
+          <button onClick={onToggleDarkMode} className="btn-ghost p-2 rounded-full">
+            {darkMode ? <Sun size={20} strokeWidth={1.5} /> : <Moon size={20} strokeWidth={1.5} />}
+          </button>
+        </header>
+      );
+    }
+
+    // Dashboard Component
+    function Dashboard() {
+      const statsData = [
+        { title: "Total Guests", value: "250", icon: Users, color: "var(--sage-green)", bg: "var(--light-sage)" },
+        { title: "Confirmed RSVPs", value: "185", icon: CheckCircle2, color: "var(--blush-pink)", bg: "var(--light-blush)" },
+        { title: "Tasks Remaining", value: "12", icon: Clock, color: "var(--muted-gold)", bg: "var(--light-gold)" },
+        { title: "Budget Spent", value: "$45,200", icon: DollarSign, color: "#a8c0d4", bg: "#e8f0f7" },
+      ];
+
+      const budgetData = [
+        { name: "Venue", value: 15000, color: "var(--sage-green)" },
+        { name: "Catering", value: 12000, color: "var(--blush-pink)" },
+        { name: "Decoration", value: 8000, color: "var(--muted-gold)" },
+        { name: "Entertainment", value: 6500, color: "#a8c0d4" },
+        { name: "Other", value: 3700, color: "#c4a8d4" },
+      ];
+
+      const todaysTasks = [
+        { title: "Confirm final headcount with caterer", priority: "high", assignee: "Sarah J." },
+        { title: "Order centerpiece flowers", priority: "medium", assignee: "Mike R." },
+        { title: "Send venue layout to decorator", priority: "high", assignee: "Emma L." },
+        { title: "Review music playlist", priority: "low", assignee: "Chris P." },
+        { title: "Finalize seating chart", priority: "medium", assignee: "Sarah J." },
+      ];
+
+      return (
+        <div className="p-8 space-y-8 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+          <div className="card p-8 text-center text-white" style={{ background: 'linear-gradient(to bottom right, var(--sage-green), var(--muted-gold))' }}>
+            <h2 className="text-5xl mb-2" style={{ fontFamily: 'var(--font-serif)' }}>41</h2>
+            <p>Days Until Your Special Day</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {statsData.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div key={stat.title} className="card p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>{stat.title}</p>
+                      <h3 className="text-3xl" style={{ fontFamily: 'var(--font-serif)' }}>{stat.value}</h3>
+                    </div>
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: stat.bg }}>
+                      <Icon size={24} strokeWidth={1.5} style={{ color: stat.color }} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="card">
+              <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+                <h3 className="text-xl" style={{ fontFamily: 'var(--font-serif)' }}>Budget Overview</h3>
+              </div>
+              <div className="p-6">
+                <div style={{ height: '256px' }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={budgetData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={90}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {budgetData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value) => `$${value.toLocaleString()}`} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="grid grid-cols-2 gap-2 mt-4">
+                  {budgetData.map((item) => (
+                    <div key={item.name} className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
+                      <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+                <h3 className="text-xl" style={{ fontFamily: 'var(--font-serif)' }}>Today's Tasks</h3>
+              </div>
+              <div className="p-6 space-y-3">
+                {todaysTasks.map((task, index) => (
+                  <div key={index} className="flex items-start gap-3 p-3 rounded-lg hover:bg-opacity-50 transition-colors cursor-pointer" style={{ background: 'transparent' }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--accent)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
+                    <div className="w-5 h-5 mt-0.5 rounded border-2 flex-shrink-0" style={{ borderColor: 'var(--sage-green)' }} />
+                    <div className="flex-1">
+                      <p className="text-sm">{task.title}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{task.assignee}</span>
+                        <span className="badge" style={{
+                          borderColor: task.priority === 'high' ? 'var(--blush-pink)' : task.priority === 'medium' ? 'var(--muted-gold)' : 'var(--sage-green)',
+                          color: task.priority === 'high' ? 'var(--blush-pink)' : task.priority === 'medium' ? 'var(--muted-gold)' : 'var(--sage-green)'
+                        }}>
+                          {task.priority}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Guests Component
+    function Guests() {
+      const [guests, setGuests] = useState([
+        { id: 1, name: "Sarah Johnson", email: "sarah.j@email.com", phone: "(555) 123-4567", rsvp: "confirmed", plusOne: true, dietary: "Vegetarian" },
+        { id: 2, name: "Michael Chen", email: "mchen@email.com", phone: "(555) 234-5678", rsvp: "confirmed", plusOne: false, dietary: "None" },
+        { id: 3, name: "Emily Rodriguez", email: "emily.r@email.com", phone: "(555) 345-6789", rsvp: "pending", plusOne: true, dietary: "Gluten-free" },
+        { id: 4, name: "David Thompson", email: "dthompson@email.com", phone: "(555) 456-7890", rsvp: "confirmed", plusOne: true, dietary: "None" },
+        { id: 5, name: "Jessica Martinez", email: "jmartinez@email.com", phone: "(555) 567-8901", rsvp: "declined", plusOne: false, dietary: "None" },
+        { id: 6, name: "Christopher Lee", email: "clee@email.com", phone: "(555) 678-9012", rsvp: "confirmed", plusOne: false, dietary: "Vegan" },
+        { id: 7, name: "Amanda Wilson", email: "awilson@email.com", phone: "(555) 789-0123", rsvp: "pending", plusOne: true, dietary: "None" },
+        { id: 8, name: "Robert Brown", email: "rbrown@email.com", phone: "(555) 890-1234", rsvp: "confirmed", plusOne: true, dietary: "Lactose-free" },
+      ]);
+      const [searchTerm, setSearchTerm] = useState("");
+      const [showModal, setShowModal] = useState(false);
+
+      const filteredGuests = guests.filter(guest =>
+        guest.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        guest.email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+
+      return (
+        <div className="p-8 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+          <div className="card">
+            <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex items-center justify-between">
+                <h3 className="text-2xl" style={{ fontFamily: 'var(--font-serif)' }}>Guest List</h3>
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="Search guests..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9"
+                      style={{ width: '250px' }}
+                    />
+                    <Search size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2" style={{ color: 'var(--muted-foreground)' }} />
+                  </div>
+                  <button className="btn-outline p-2 rounded-xl">
+                    <Download size={16} strokeWidth={1.5} />
+                  </button>
+                  <button className="btn-primary" onClick={() => setShowModal(true)}>
+                    <Plus size={16} strokeWidth={1.5} />
+                    Add Guest
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="rounded-lg border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>RSVP</th>
+                      <th>Plus One</th>
+                      <th>Dietary</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredGuests.map((guest) => (
+                      <tr key={guest.id}>
+                        <td>{guest.name}</td>
+                        <td style={{ color: 'var(--muted-foreground)' }}>{guest.email}</td>
+                        <td style={{ color: 'var(--muted-foreground)' }}>{guest.phone}</td>
+                        <td>
+                          <select value={guest.rsvp} onChange={(e) => {
+                            setGuests(guests.map(g => g.id === guest.id ? {...g, rsvp: e.target.value} : g));
+                          }} style={{ width: '130px' }}>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="pending">Pending</option>
+                            <option value="declined">Declined</option>
+                          </select>
+                        </td>
+                        <td style={{ color: 'var(--muted-foreground)' }}>{guest.plusOne ? "Yes" : "No"}</td>
+                        <td style={{ color: 'var(--muted-foreground)' }}>{guest.dietary}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>
+                Showing {filteredGuests.length} of {guests.length} guests
+              </div>
+            </div>
+          </div>
+
+          {showModal && (
+            <div className="modal-backdrop" onClick={() => setShowModal(false)}>
+              <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                <h3 className="text-xl mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Add New Guest</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm mb-1">Full Name</label>
+                    <input type="text" placeholder="John Doe" />
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Email</label>
+                    <input type="email" placeholder="john@email.com" />
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Phone</label>
+                    <input type="tel" placeholder="(555) 123-4567" />
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Dietary Restrictions</label>
+                    <input type="text" placeholder="None" />
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="btn-primary flex-1" onClick={() => setShowModal(false)}>Add Guest</button>
+                    <button className="btn-outline flex-1" onClick={() => setShowModal(false)}>Cancel</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Tasks Component
+    function Tasks() {
+      const [tasks, setTasks] = useState([
+        { id: 1, title: "Finalize Venue Contract", description: "Review and sign the final venue agreement", assignee: "Sarah Johnson", dueDate: "Nov 8, 2025", status: "completed", priority: "high" },
+        { id: 2, title: "Book Photographer", description: "Confirm availability and secure deposit", assignee: "Michael Chen", dueDate: "Nov 12, 2025", status: "in-progress", priority: "high" },
+        { id: 3, title: "Send Invitations", description: "Mail physical invitations to all guests", assignee: "Emily Rodriguez", dueDate: "Nov 15, 2025", status: "in-progress", priority: "medium" },
+        { id: 4, title: "Order Floral Arrangements", description: "Confirm centerpiece and ceremony flowers", assignee: "Sarah Johnson", dueDate: "Nov 20, 2025", status: "todo", priority: "medium" },
+        { id: 5, title: "Create Seating Chart", description: "Organize guest seating based on RSVPs", assignee: "David Thompson", dueDate: "Dec 1, 2025", status: "todo", priority: "high" },
+        { id: 6, title: "Finalize Menu Selection", description: "Choose appetizers, entrees, and desserts", assignee: "Jessica Martinez", dueDate: "Nov 18, 2025", status: "todo", priority: "high" },
+      ]);
+
+      const [filter, setFilter] = useState("all");
+      const filteredTasks = filter === "all" ? tasks : tasks.filter(t => t.status === filter);
+
+      const statusConfig = {
+        "todo": { bg: "var(--light-gold)", color: "var(--muted-gold)", label: "To Do" },
+        "in-progress": { bg: "var(--light-sage)", color: "var(--sage-green)", label: "In Progress" },
+        "completed": { bg: "#e8f0f7", color: "#a8c0d4", label: "Completed" }
+      };
+
+      const priorityConfig = {
+        "low": { color: "var(--sage-green)", bg: "var(--light-sage)" },
+        "medium": { color: "var(--muted-gold)", bg: "var(--light-gold)" },
+        "high": { color: "var(--blush-pink)", bg: "var(--light-blush)" }
+      };
+
+      return (
+        <div className="p-8 space-y-6 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-3xl mb-2" style={{ fontFamily: 'var(--font-serif)' }}>Tasks</h2>
+              <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>
+                <span>{tasks.filter(t => t.status === "completed").length} completed</span>
+                <span>•</span>
+                <span>{tasks.filter(t => t.status === "in-progress").length} in progress</span>
+                <span>•</span>
+                <span>{tasks.filter(t => t.status === "todo").length} to do</span>
+              </div>
+            </div>
+            <button className="btn-primary">
+              <Plus size={16} strokeWidth={1.5} />
+              Add Task
+            </button>
+          </div>
+
+          <div className="flex gap-2">
+            {["all", "todo", "in-progress", "completed"].map((status) => (
+              <button
+                key={status}
+                className={filter === status ? "btn-primary" : "btn-outline"}
+                onClick={() => setFilter(status)}
+                style={{ textTransform: 'capitalize' }}
+              >
+                {status === "in-progress" ? "In Progress" : status}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTasks.map((task) => (
+              <div key={task.id} className="card p-6 cursor-pointer hover:shadow-lg transition-shadow">
+                <div className="flex items-start justify-between gap-2 mb-4">
+                  <h3 className="text-lg" style={{ fontFamily: 'var(--font-serif)' }}>{task.title}</h3>
+                  <span className="badge" style={{
+                    backgroundColor: priorityConfig[task.priority].bg,
+                    borderColor: priorityConfig[task.priority].color,
+                    color: priorityConfig[task.priority].color
+                  }}>
+                    {task.priority}
+                  </span>
+                </div>
+                <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>{task.description}</p>
+                <div className="space-y-2 mb-4">
+                  <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>
+                    <User size={16} strokeWidth={1.5} />
+                    <span>{task.assignee}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>
+                    <Calendar size={16} strokeWidth={1.5} />
+                    <span>{task.dueDate}</span>
+                  </div>
+                </div>
+                <span className="badge" style={{
+                  backgroundColor: statusConfig[task.status].bg,
+                  borderColor: statusConfig[task.status].color,
+                  color: statusConfig[task.status].color
+                }}>
+                  {statusConfig[task.status].label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // Vendors Component
+    function Vendors() {
+      const vendors = [
+        { id: 1, name: "Grand Ballroom NYC", category: "Venue", contact: "(555) 100-0001", email: "events@grandballroom.com", total: 15000, paid: 15000, dueDate: "Oct 1, 2025", status: "paid" },
+        { id: 2, name: "Elegant Catering Co.", category: "Catering", contact: "(555) 100-0002", email: "info@elegantcatering.com", total: 12000, paid: 6000, dueDate: "Dec 1, 2025", status: "partial" },
+        { id: 3, name: "Perfect Moments Photography", category: "Photography", contact: "(555) 100-0003", email: "hello@perfectmoments.com", total: 3500, paid: 1000, dueDate: "Dec 15, 2025", status: "partial" },
+        { id: 4, name: "Blooms & Petals", category: "Florist", contact: "(555) 100-0004", email: "orders@bloomspetals.com", total: 4500, paid: 0, dueDate: "Dec 10, 2025", status: "pending" },
+        { id: 5, name: "Divine Decorations", category: "Decor", contact: "(555) 100-0005", email: "sales@divinedecorations.com", total: 3500, paid: 3500, dueDate: "Nov 15, 2025", status: "paid" },
+      ];
+
+      const totalBudget = vendors.reduce((sum, v) => sum + v.total, 0);
+      const totalPaid = vendors.reduce((sum, v) => sum + v.paid, 0);
+      const totalRemaining = totalBudget - totalPaid;
+
+      const statusConfig = {
+        paid: { bg: "var(--light-sage)", color: "var(--sage-green)", label: "Paid in Full" },
+        partial: { bg: "var(--light-gold)", color: "var(--muted-gold)", label: "Partial Payment" },
+        pending: { bg: "var(--light-blush)", color: "var(--blush-pink)", label: "Payment Pending" }
+      };
+
+      return (
+        <div className="p-8 space-y-6 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="card p-6">
+              <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>Total Budget</p>
+              <h3 className="text-3xl" style={{ fontFamily: 'var(--font-serif)' }}>${totalBudget.toLocaleString()}</h3>
+            </div>
+            <div className="card p-6">
+              <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>Amount Paid</p>
+              <h3 className="text-3xl" style={{ fontFamily: 'var(--font-serif)', color: 'var(--sage-green)' }}>${totalPaid.toLocaleString()}</h3>
+            </div>
+            <div className="card p-6">
+              <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>Remaining Balance</p>
+              <h3 className="text-3xl" style={{ fontFamily: 'var(--font-serif)', color: 'var(--blush-pink)' }}>${totalRemaining.toLocaleString()}</h3>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="p-6 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+              <h3 className="text-2xl" style={{ fontFamily: 'var(--font-serif)' }}>Vendors</h3>
+              <button className="btn-primary">
+                <Plus size={16} strokeWidth={1.5} />
+                Add Vendor
+              </button>
+            </div>
+            <div className="p-6">
+              <div className="rounded-lg border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Vendor</th>
+                      <th>Category</th>
+                      <th>Total Amount</th>
+                      <th>Paid</th>
+                      <th>Remaining</th>
+                      <th>Due Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {vendors.map((vendor) => {
+                      const remaining = vendor.total - vendor.paid;
+                      return (
+                        <tr key={vendor.id}>
+                          <td>
+                            <div>
+                              <div>{vendor.name}</div>
+                              <div className="flex items-center gap-3 mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                                <span className="flex items-center gap-1">
+                                  <Phone size={12} strokeWidth={1.5} />
+                                  {vendor.contact}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="badge">{vendor.category}</span>
+                          </td>
+                          <td>${vendor.total.toLocaleString()}</td>
+                          <td style={{ color: 'var(--sage-green)' }}>${vendor.paid.toLocaleString()}</td>
+                          <td style={{ color: remaining > 0 ? 'var(--blush-pink)' : 'var(--sage-green)' }}>${remaining.toLocaleString()}</td>
+                          <td style={{ color: 'var(--muted-foreground)' }}>{vendor.dueDate}</td>
+                          <td>
+                            <span className="badge" style={{
+                              backgroundColor: statusConfig[vendor.status].bg,
+                              borderColor: statusConfig[vendor.status].color,
+                              color: statusConfig[vendor.status].color
+                            }}>
+                              {statusConfig[vendor.status].label}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Budget Component
+    function Budget() {
+      const budgetData = [
+        { category: "Venue", budgeted: 15000, spent: 15000 },
+        { category: "Catering", budgeted: 12000, spent: 6000 },
+        { category: "Photography", budgeted: 4000, spent: 1000 },
+        { category: "Florals", budgeted: 5000, spent: 0 },
+        { category: "Decor", budgeted: 3500, spent: 3500 },
+        { category: "Entertainment", budgeted: 3000, spent: 500 },
+        { category: "Cake", budgeted: 800, spent: 0 },
+      ];
+
+      const totalBudget = budgetData.reduce((sum, item) => sum + item.budgeted, 0);
+      const totalSpent = budgetData.reduce((sum, item) => sum + item.spent, 0);
+      const totalRemaining = totalBudget - totalSpent;
+      const percentageSpent = (totalSpent / totalBudget) * 100;
+
+      const chartData = budgetData.map(item => ({
+        name: item.category,
+        Budgeted: item.budgeted,
+        Spent: item.spent
+      }));
+
+      return (
+        <div className="p-8 space-y-6 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="card p-6">
+              <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>Total Budget</p>
+              <h3 className="text-3xl" style={{ fontFamily: 'var(--font-serif)' }}>${totalBudget.toLocaleString()}</h3>
+            </div>
+            <div className="card p-6">
+              <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>Total Spent</p>
+              <h3 className="text-3xl mb-1" style={{ fontFamily: 'var(--font-serif)', color: 'var(--blush-pink)' }}>${totalSpent.toLocaleString()}</h3>
+              <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                <TrendingUp size={12} strokeWidth={1.5} />
+                {percentageSpent.toFixed(1)}% of budget
+              </div>
+            </div>
+            <div className="card p-6">
+              <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>Remaining</p>
+              <h3 className="text-3xl mb-1" style={{ fontFamily: 'var(--font-serif)', color: 'var(--sage-green)' }}>${totalRemaining.toLocaleString()}</h3>
+              <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                <TrendingDown size={12} strokeWidth={1.5} />
+                {(100 - percentageSpent).toFixed(1)}% available
+              </div>
+            </div>
+            <div className="card p-6">
+              <p className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>Categories</p>
+              <h3 className="text-3xl mb-1" style={{ fontFamily: 'var(--font-serif)' }}>{budgetData.length}</h3>
+              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Budget line items</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="card">
+              <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+                <h3 className="text-xl" style={{ fontFamily: 'var(--font-serif)' }}>Budget vs Spent</h3>
+              </div>
+              <div className="p-6">
+                <div style={{ height: '320px' }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                      <XAxis dataKey="name" angle={-45} textAnchor="end" height={100} tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} tickFormatter={(value) => `$${value / 1000}k`} />
+                      <Tooltip formatter={(value) => `$${value.toLocaleString()}`} />
+                      <Legend />
+                      <Bar dataKey="Budgeted" fill="var(--sage-green)" radius={[8, 8, 0, 0]} />
+                      <Bar dataKey="Spent" fill="var(--blush-pink)" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+                <h3 className="text-xl" style={{ fontFamily: 'var(--font-serif)' }}>Category Breakdown</h3>
+              </div>
+              <div className="p-6">
+                <div className="rounded-lg border overflow-hidden" style={{ borderColor: 'var(--border)', maxHeight: '320px', overflowY: 'auto' }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th style={{ textAlign: 'right' }}>Budget</th>
+                        <th style={{ textAlign: 'right' }}>Spent</th>
+                        <th style={{ textAlign: 'right' }}>Remaining</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {budgetData.map((item) => {
+                        const remaining = item.budgeted - item.spent;
+                        const percentUsed = (item.spent / item.budgeted) * 100;
+                        return (
+                          <tr key={item.category}>
+                            <td>{item.category}</td>
+                            <td style={{ textAlign: 'right' }}>${item.budgeted.toLocaleString()}</td>
+                            <td style={{ textAlign: 'right', color: 'var(--blush-pink)' }}>${item.spent.toLocaleString()}</td>
+                            <td style={{ textAlign: 'right' }}>
+                              <div>
+                                <span style={{ color: remaining === 0 ? 'var(--muted-foreground)' : 'var(--sage-green)' }}>
+                                  ${remaining.toLocaleString()}
+                                </span>
+                                <div className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                                  {percentUsed.toFixed(0)}% used
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Settings Component
+    function Settings({ darkMode, onToggleDarkMode }) {
+      return (
+        <div className="p-8 max-w-4xl mx-auto space-y-6 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+          <div className="card">
+            <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+              <h3 className="text-xl" style={{ fontFamily: 'var(--font-serif)' }}>Event Details</h3>
+              <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Manage your event information and preferences</p>
+            </div>
+            <div className="p-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm mb-2">Event Name</label>
+                  <input type="text" defaultValue="Sarah & Michael's Wedding" />
+                </div>
+                <div>
+                  <label className="block text-sm mb-2">Event Type</label>
+                  <input type="text" defaultValue="Wedding" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm mb-2">Event Date</label>
+                  <input type="date" defaultValue="2025-12-15" />
+                </div>
+                <div>
+                  <label className="block text-sm mb-2">Event Time</label>
+                  <input type="time" defaultValue="18:00" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm mb-2">Venue</label>
+                <input type="text" defaultValue="Grand Ballroom, NYC" />
+              </div>
+              <div>
+                <label className="block text-sm mb-2">Event Description</label>
+                <textarea rows="4" defaultValue="A beautiful celebration of love and unity, bringing together family and friends for an unforgettable evening."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+              <h3 className="text-xl" style={{ fontFamily: 'var(--font-serif)' }}>Contact Information</h3>
+              <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Primary contact details for event coordination</p>
+            </div>
+            <div className="p-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm mb-2">Organizer Name</label>
+                  <input type="text" defaultValue="Sarah Johnson" />
+                </div>
+                <div>
+                  <label className="block text-sm mb-2">Phone Number</label>
+                  <input type="tel" defaultValue="(555) 123-4567" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm mb-2">Email Address</label>
+                <input type="email" defaultValue="sarah.j@email.com" />
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="p-6 border-b" style={{ borderColor: 'var(--border)' }}>
+              <h3 className="text-xl" style={{ fontFamily: 'var(--font-serif)' }}>Preferences</h3>
+              <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Customize your PlanIt! experience</p>
+            </div>
+            <div className="p-6 space-y-6">
+              <div className="flex items-center justify-between pb-6" style={{ borderBottom: '1px solid var(--border)' }}>
+                <div>
+                  <label className="block">Dark Mode</label>
+                  <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Switch between light and dark theme</p>
+                </div>
+                <label className="switch">
+                  <input type="checkbox" checked={darkMode} onChange={onToggleDarkMode} />
+                  <span className="slider"></span>
+                </label>
+              </div>
+              <div className="flex items-center justify-between pb-6" style={{ borderBottom: '1px solid var(--border)' }}>
+                <div>
+                  <label className="block">Email Notifications</label>
+                  <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Receive updates about tasks and RSVPs</p>
+                </div>
+                <label className="switch">
+                  <input type="checkbox" defaultChecked />
+                  <span className="slider"></span>
+                </label>
+              </div>
+              <div className="flex items-center justify-between pb-6" style={{ borderBottom: '1px solid var(--border)' }}>
+                <div>
+                  <label className="block">Task Reminders</label>
+                  <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Get notified about upcoming deadlines</p>
+                </div>
+                <label className="switch">
+                  <input type="checkbox" defaultChecked />
+                  <span className="slider"></span>
+                </label>
+              </div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block">Auto-save</label>
+                  <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Automatically save changes as you work</p>
+                </div>
+                <label className="switch">
+                  <input type="checkbox" defaultChecked />
+                  <span className="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button className="btn-primary">Save Changes</button>
+            <button className="btn-outline">Cancel</button>
+          </div>
+        </div>
+      );
+    }
+
+    // Main App Component
+    function App() {
+      const [activeTab, setActiveTab] = useState("dashboard");
+      const [darkMode, setDarkMode] = useState(false);
+
+      useEffect(() => {
+        if (darkMode) {
+          document.documentElement.classList.add("dark");
+        } else {
+          document.documentElement.classList.remove("dark");
+        }
+      }, [darkMode]);
+
+      const renderContent = () => {
+        switch (activeTab) {
+          case "dashboard":
+            return <Dashboard />;
+          case "guests":
+            return <Guests />;
+          case "tasks":
+            return <Tasks />;
+          case "vendors":
+            return <Vendors />;
+          case "budget":
+            return <Budget />;
+          case "settings":
+            return <Settings darkMode={darkMode} onToggleDarkMode={() => setDarkMode(!darkMode)} />;
+          default:
+            return <Dashboard />;
+        }
+      };
+
+      return (
+        <div className="flex h-screen overflow-hidden" style={{ background: 'var(--background)' }}>
+          <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <Header darkMode={darkMode} onToggleDarkMode={() => setDarkMode(!darkMode)} />
+            <main className="flex-1 overflow-hidden">
+              {renderContent()}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    // Render the app
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
