@@ -32,6 +32,7 @@ The app features a sleek, minimal design with a white-first aesthetic and elegan
 - **Muted Gold** (#D4AF7A): For medium-priority items and highlights
 - **Soft borders**, rounded corners (>=1rem), and subtle shadows
 - **Responsive grid layouts** that adapt to all screen sizes
+- **Mobile-first responsive design** - works seamlessly on mobile, tablet, and desktop
 
 ## Getting Started
 
@@ -161,6 +162,15 @@ The application uses TypeScript interfaces for type safety:
 - **Vendor**: Vendor contracts with payment tracking
 - **BudgetLine**: Budget categories with allocated and spent amounts
 
+## Documentation
+
+Comprehensive guides for specific features:
+
+- **[BUDGET_ALLOCATION_GUIDE.md](./BUDGET_ALLOCATION_GUIDE.md)** - Understanding budget allocation, "Others" category, and unallocated budget
+- **[VENDOR_BUDGET_SYNC.md](./VENDOR_BUDGET_SYNC.md)** - How vendors sync with budget categories
+- **[NEON_SETUP.md](./NEON_SETUP.md)** - Setting up Neon PostgreSQL database
+- **[EVENT_ROUTING_GUIDE.md](./EVENT_ROUTING_GUIDE.md)** - Event-specific routing and navigation
+
 ## Theme and Styling
 
 The app uses CSS variables for theming, making it easy to customize:
@@ -186,10 +196,56 @@ Dark mode automatically switches all color variables for a consistent experience
 - Email invitations and reminders
 - Calendar integration
 - Document uploads (contracts, receipts)
-- Mobile app version
+- ~~Mobile app version~~ ✓ Mobile-responsive web app (completed)
 - Collaborative features (shared access, comments)
 - Export/import functionality (CSV, PDF)
 - Budget forecasting and recommendations
+
+## Development Guidelines
+
+### 🎯 Mobile & Web Compatibility
+
+**IMPORTANT**: All features must be compatible with both mobile and web platforms unless explicitly specified otherwise.
+
+This project follows a **mobile-first responsive design** approach:
+- Design for mobile screens first (< 768px)
+- Progressively enhance for larger screens
+- Test at breakpoints: 320px (mobile), 768px (tablet), 1024px (desktop)
+- Use Tailwind's responsive prefixes (`sm:`, `md:`, `lg:`, `xl:`)
+
+### 📋 Cursor AI Guidelines
+
+For AI-assisted development, this project includes:
+- **`.cursorrules`** - Comprehensive development guidelines for Cursor AI
+- **`src/guidelines/Guidelines.md`** - Detailed design system and coding standards
+
+These files ensure:
+- Consistent mobile-first development
+- Proper responsive design patterns
+- TypeScript best practices
+- Accessibility requirements
+- Dark mode support for all features
+
+### ✅ Feature Checklist
+
+Before considering any feature complete:
+- [ ] Works on mobile (< 768px)
+- [ ] Works on tablet (768px - 1024px)
+- [ ] Works on desktop (> 1024px)
+- [ ] Light mode tested
+- [ ] Dark mode tested
+- [ ] Keyboard accessible
+- [ ] No console errors
+- [ ] Proper TypeScript types
+
+### 📱 Mobile Features
+
+Current mobile optimizations:
+- **Collapsible sidebar** with hamburger menu on mobile
+- **Responsive header** with adapted content for small screens
+- **Touch-friendly UI** elements (44px minimum touch targets)
+- **Optimized layouts** that stack vertically on mobile
+- **Smooth animations** for mobile interactions
 
 ## Contributing
 

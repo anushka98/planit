@@ -1,0 +1,200 @@
+# PlanIt - Cursor AI Development Guidelines
+
+## Core Principle: Mobile-First & Responsive Design
+
+**IMPORTANT**: All features, components, and UI elements MUST be compatible with both mobile and web platforms unless explicitly specified otherwise.
+
+## Responsive Design Requirements
+
+### 1. Mobile Compatibility (Default)
+- **All new features must work seamlessly on mobile devices** (screens < 768px)
+- Test at common breakpoints: 320px (mobile), 768px (tablet), 1024px (desktop)
+- Touch-friendly UI elements (minimum 44px touch targets)
+- Readable text without zooming (minimum 16px base font size on mobile)
+- No horizontal scrolling on mobile devices
+
+### 2. Responsive Breakpoints
+Use Tailwind's responsive prefixes consistently:
+- `sm:` - 640px and up (mobile landscape)
+- `md:` - 768px and up (tablet)
+- `lg:` - 1024px and up (desktop)
+- `xl:` - 1280px and up (large desktop)
+- `2xl:` - 1536px and up (extra large)
+
+### 3. Component Guidelines
+- **Sidebar/Navigation**: Must be collapsible on mobile (use hamburger menu pattern)
+- **Tables**: Must be responsive (consider card layout on mobile)
+- **Forms**: Stack vertically on mobile, can be multi-column on desktop
+- **Modals/Dialogs**: Full-screen or nearly full-screen on mobile
+- **Images**: Always use responsive images with proper sizing
+
+## Technology Stack
+
+### Framework & Libraries
+- **Next.js 15** (App Router)
+- **React 18** with TypeScript
+- **Tailwind CSS** for styling
+- **Framer Motion** for animations
+- **shadcn/ui** for UI components
+- **next-themes** for dark mode support
+
+### Styling Conventions
+- Use Tailwind utility classes as primary styling method
+- Use CSS variables for theme colors (defined in globals.css)
+- Avoid inline styles unless absolutely necessary
+- Use `className` concatenation for conditional styles
+
+## Code Standards
+
+### TypeScript
+- Use TypeScript for all new files
+- Define proper interfaces and types
+- Avoid `any` types - use proper typing
+
+### Components
+- Use functional components with hooks
+- Keep components small and focused (single responsibility)
+- Extract reusable logic into custom hooks
+- Use "use client" directive for client components in App Router
+
+### File Organization
+- Components go in `src/components/`
+- Pages go in `src/app/` (App Router structure)
+- Utilities go in `src/lib/`
+- Types/interfaces go in `src/lib/types.ts`
+
+### State Management
+- Use React hooks (useState, useReducer) for local state
+- Use Context API for shared state when needed
+- Keep state as close to where it's used as possible
+
+## Accessibility (a11y)
+
+- Use semantic HTML elements
+- Include proper ARIA labels for interactive elements
+- Ensure keyboard navigation works for all interactive elements
+- Maintain color contrast ratios (WCAG AA minimum)
+- Test with screen readers when possible
+
+## Performance
+
+- Use Next.js Image component for images
+- Implement code splitting and lazy loading where appropriate
+- Minimize bundle size
+- Avoid unnecessary re-renders
+
+## Animation Guidelines
+
+- Use Framer Motion for complex animations
+- Keep animations subtle and purposeful (150-300ms for micro-interactions)
+- Respect `prefers-reduced-motion` for accessibility
+- Ensure animations don't block user interaction
+
+## Dark Mode Support
+
+- All new features must support both light and dark themes
+- Use CSS variables for theme colors
+- Test in both themes before considering feature complete
+- Use `next-themes` for theme management
+
+## When Mobile Compatibility Can Be Skipped
+
+Only skip mobile optimization when:
+1. **Explicitly requested** by the developer
+2. **Admin-only features** that are desktop-specific by nature
+3. **Complex data visualization** that requires large screens (but still provide mobile alternative)
+
+Always ask for clarification if unsure about mobile requirements.
+
+## Testing Checklist
+
+Before considering any feature complete:
+- [ ] Works on mobile (< 768px width)
+- [ ] Works on tablet (768px - 1024px)
+- [ ] Works on desktop (> 1024px)
+- [ ] Looks good in light mode
+- [ ] Looks good in dark mode
+- [ ] No console errors or warnings
+- [ ] Proper TypeScript typing (no `any`)
+- [ ] Accessible (keyboard navigation, ARIA labels)
+- [ ] Animations are smooth and respectful
+
+## Project-Specific Notes
+
+### Event Planning Context
+This is an event planning application (weddings, engagements, birthdays, corporate events). Design decisions should consider:
+- Users may be planning on-the-go (mobile is critical)
+- Quick access to information is important
+- Beautiful, elegant design matches event planning aesthetic
+- Multi-user collaboration may be needed in future
+
+### Design Aesthetic
+- Elegant and refined (serif font for headings: Playfair Display)
+- Clean and modern (sans-serif for body: Inter)
+- Sage green as primary accent color
+- Soft, sophisticated color palette
+- Generous white space
+- Subtle animations and transitions
+
+## Common Patterns
+
+### Page Structure
+```tsx
+"use client";
+
+import { useState } from "react";
+import { useTheme } from "next-themes";
+import { Sidebar } from "@/components/Sidebar";
+import { Header } from "@/components/Header";
+
+export default function PageName() {
+  const { theme, setTheme } = useTheme();
+  const darkMode = theme === "dark";
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const toggleDarkMode = () => {
+    setTheme(darkMode ? "light" : "dark");
+  };
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-background">
+      <Sidebar 
+        activeTab="page-name" 
+        onTabChange={() => {}} 
+        isMobileOpen={isMobileSidebarOpen}
+        onMobileClose={() => setIsMobileSidebarOpen(false)}
+      />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <Header 
+          darkMode={darkMode} 
+          onToggleDarkMode={toggleDarkMode}
+          onMenuClick={() => setIsMobileSidebarOpen(true)}
+        />
+        <main className="flex-1 overflow-y-auto">
+          {/* Page content */}
+        </main>
+      </div>
+    </div>
+  );
+}
+```
+
+### Responsive Component Example
+```tsx
+// Stack on mobile, row on desktop
+<div className="flex flex-col lg:flex-row gap-4">
+  <div className="w-full lg:w-1/2">Content 1</div>
+  <div className="w-full lg:w-1/2">Content 2</div>
+</div>
+
+// Hide on mobile, show on desktop
+<div className="hidden lg:block">Desktop only content</div>
+
+// Show on mobile, hide on desktop
+<div className="lg:hidden">Mobile only content</div>
+```
+
+---
+
+**Remember**: When in doubt, build mobile-first, then enhance for larger screens!
+

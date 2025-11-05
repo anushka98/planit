@@ -1,3 +1,117 @@
+# PlanIt Development Guidelines
+
+## 🎯 Core Principle: Mobile & Web Compatibility
+
+**ALL features must be compatible with both mobile and web platforms unless explicitly specified otherwise.**
+
+## 📱 Mobile-First Approach
+
+This project follows a mobile-first responsive design approach:
+- Design and implement for mobile screens first (< 768px)
+- Progressively enhance for larger screens using Tailwind breakpoints
+- Test all features on mobile, tablet, and desktop viewports
+- Use touch-friendly UI elements (44px minimum touch targets)
+
+## 🎨 Design System
+
+### Typography
+- **Headings**: Playfair Display (serif) - elegant, refined
+- **Body**: Inter (sans-serif) - clean, modern, readable
+- **Base font size**: 16px on mobile, can scale on desktop
+
+### Colors
+- **Primary Accent**: Sage green (`--sage-green`)
+- **Background**: Light/Dark mode support via CSS variables
+- **Text**: Proper contrast ratios for accessibility
+
+### Spacing & Layout
+- Use Tailwind's spacing scale consistently
+- Generous white space for elegant feel
+- Responsive padding/margins (smaller on mobile, larger on desktop)
+
+## 🛠️ Technical Guidelines
+
+### Responsive Breakpoints (Tailwind)
+- `sm:` 640px+ (mobile landscape)
+- `md:` 768px+ (tablet)
+- `lg:` 1024px+ (desktop) ← **Primary desktop breakpoint**
+- `xl:` 1280px+ (large desktop)
+
+### Common Responsive Patterns
+
+**Sidebar Navigation:**
+- Hidden by default on mobile (< 1024px)
+- Accessible via hamburger menu button
+- Slides in from left with backdrop overlay
+- Always visible on desktop (≥ 1024px)
+
+**Content Layout:**
+```
+Mobile: Single column, stacked
+Desktop: Multi-column, side-by-side
+```
+
+**Tables/Data:**
+- Card layout on mobile
+- Full table on desktop
+- Horizontal scroll as last resort
+
+### Component Guidelines
+
+1. **All components must:**
+   - Work on screens as small as 320px wide
+   - Support both light and dark modes
+   - Use TypeScript with proper typing
+   - Include proper ARIA labels for accessibility
+
+2. **Avoid:**
+   - Fixed pixel widths that break on small screens
+   - Horizontal scrolling (except for intentional carousels)
+   - Tiny touch targets (< 44px)
+   - Desktop-only assumptions
+
+3. **Animations:**
+   - Use Framer Motion for complex animations
+   - Keep micro-interactions between 150-300ms
+   - Subtle and purposeful, not distracting
+   - Respect `prefers-reduced-motion`
+
+## 📁 File Organization
+
+- Components: `src/components/`
+- Pages: `src/app/` (Next.js App Router)
+- Utilities: `src/lib/`
+- Types: `src/lib/types.ts`
+- UI Components: `src/components/ui/` (shadcn/ui)
+
+## ✅ Feature Completion Checklist
+
+Before marking any feature as complete, verify:
+- [ ] Works on mobile (320px - 767px)
+- [ ] Works on tablet (768px - 1023px)
+- [ ] Works on desktop (1024px+)
+- [ ] Light mode looks good
+- [ ] Dark mode looks good
+- [ ] Keyboard accessible
+- [ ] No console errors
+- [ ] TypeScript types are correct
+- [ ] Follows project design aesthetic
+
+## 🚫 When to Skip Mobile Optimization
+
+Only skip mobile compatibility when:
+1. Explicitly requested by the developer
+2. Feature is inherently desktop-only (rare)
+3. Admin/internal tool not meant for mobile use
+
+**Always ask for clarification if unsure!**
+
+## 📚 Additional Resources
+
+For more detailed technical guidelines, see `.cursorrules` in the project root.
+
+---
+
 **Add your own guidelines here**
 <!--
 

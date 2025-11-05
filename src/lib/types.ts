@@ -7,6 +7,7 @@ export interface Event {
   time?: string;
   venue?: string;
   description?: string;
+  total_budget?: number;
 }
 
 // Guest types
