@@ -58,7 +58,7 @@ export default function EventVendorsPage() {
 
     const vendorsResult = await getVendorsForEvent(eventId);
     if (vendorsResult.success && vendorsResult.vendors) {
-      setVendors(vendorsResult.vendors);
+      setVendors(vendorsResult.vendors as Vendor[]);
     }
 
     // Fetch budget categories for dropdown

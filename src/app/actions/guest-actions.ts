@@ -3,30 +3,29 @@
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
+// Helper function to extract guest data from FormData
+function extractGuestData(formData: FormData) {
+  return {
+    name: formData.get("name") as string,
+    email: formData.get("email") as string,
+    phone: formData.get("phone") as string,
+    rsvp: (formData.get("rsvp") as string) || "pending",
+    plusOne: formData.get("plusOne") === "true",
+    dietary: formData.get("dietary") as string,
+  };
+}
+
 // Server Action to add a new guest
 export async function addGuest(formData: FormData) {
   try {
-    const name = formData.get("name") as string;
-    const email = formData.get("email") as string;
-    const phone = formData.get("phone") as string;
-    const rsvp = (formData.get("rsvp") as string) || "pending";
-    const plusOne = formData.get("plusOne") === "true";
-    const dietary = formData.get("dietary") as string;
     const eventId = formData.get("eventId") as string;
+    const guestData = extractGuestData(formData);
 
-    if (!name || !email || !eventId) {
-      return { error: "Name, email, and event ID are required" };
+    if (!guestData.name || !eventId) {
+      return { error: "Name and event ID are required" };
     }
 
-    const guest = await db.createGuest({
-      name,
-      email,
-      phone,
-      rsvp,
-      plusOne,
-      dietary,
-      eventId,
-    });
+    const guest = await db.createGuest({ ...guestData, eventId });
 
     revalidatePath("/guests");
     return { success: true, guest };
@@ -36,14 +35,14 @@ export async function addGuest(formData: FormData) {
   }
 }
 
-// Server Action to update guest RSVP
+// Server Action to update guest RSVP (kept for backwards compatibility)
 export async function updateGuestRSVP(guestId: string, rsvp: string) {
   try {
     if (!guestId || !rsvp) {
       return { error: "Guest ID and RSVP status are required" };
     }
 
-    const guest = await db.updateGuestRSVP(guestId, rsvp);
+    const guest = await db.updateGuest(guestId, { rsvp });
     
     revalidatePath("/guests");
     return { success: true, guest };
@@ -65,6 +64,42 @@ export async function getGuestsForEvent(eventId: string) {
   } catch (error) {
     console.error("Error fetching guests:", error);
     return { error: "Failed to fetch guests" };
+  }
+}
+
+// Server Action to update a guest
+export async function updateGuest(guestId: string, formData: FormData) {
+  try {
+    const guestData = extractGuestData(formData);
+
+    if (!guestId || !guestData.name) {
+      return { error: "Guest ID and name are required" };
+    }
+
+    const guest = await db.updateGuest(guestId, guestData);
+
+    revalidatePath("/guests");
+    return { success: true, guest };
+  } catch (error) {
+    console.error("Error updating guest:", error);
+    return { error: "Failed to update guest" };
+  }
+}
+
+// Server Action to delete a guest
+export async function deleteGuest(guestId: string) {
+  try {
+    if (!guestId) {
+      return { error: "Guest ID is required" };
+    }
+
+    await db.deleteGuest(guestId);
+    
+    revalidatePath("/guests");
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting guest:", error);
+    return { error: "Failed to delete guest" };
   }
 }
 

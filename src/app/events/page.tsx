@@ -42,7 +42,7 @@ export default function EventsPage() {
     setLoading(true);
     const result = await getEvents();
     if (result.success && result.events) {
-      setEvents(result.events);
+      setEvents(result.events as Event[]);
     }
     setLoading(false);
   };

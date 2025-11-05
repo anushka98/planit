@@ -54,7 +54,7 @@ export default function EventTasksPage() {
 
     const tasksResult = await getTasksForEvent(eventId);
     if (tasksResult.success && tasksResult.tasks) {
-      setTasks(tasksResult.tasks);
+      setTasks(tasksResult.tasks as Task[]);
     }
 
     setLoading(false);

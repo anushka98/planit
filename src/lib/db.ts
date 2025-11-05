@@ -50,7 +50,7 @@ export const db = {
   
   async createGuest(data: {
     name: string;
-    email: string;
+    email?: string;
     phone?: string;
     rsvp: string;
     plusOne?: boolean;
@@ -59,16 +59,39 @@ export const db = {
   }) {
     const result = await sql`
       INSERT INTO guests (name, email, phone, rsvp, plus_one, dietary, event_id)
-      VALUES (${data.name}, ${data.email}, ${data.phone || null}, ${data.rsvp}, ${data.plusOne || false}, ${data.dietary || null}, ${data.eventId})
+      VALUES (${data.name}, ${data.email || null}, ${data.phone || null}, ${data.rsvp}, ${data.plusOne || false}, ${data.dietary || null}, ${data.eventId})
       RETURNING *
     `;
     return result[0];
   },
   
-  async updateGuestRSVP(id: string, rsvp: string) {
+  async updateGuest(id: string, data: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    rsvp?: string;
+    plusOne?: boolean;
+    dietary?: string;
+  }) {
     const result = await sql`
       UPDATE guests 
-      SET rsvp = ${rsvp}, updated_at = NOW()
+      SET 
+        name = COALESCE(${data.name}, name),
+        email = ${data.email !== undefined ? data.email || null : sql`email`},
+        phone = ${data.phone !== undefined ? data.phone || null : sql`phone`},
+        rsvp = COALESCE(${data.rsvp}, rsvp),
+        plus_one = ${data.plusOne !== undefined ? data.plusOne : sql`plus_one`},
+        dietary = ${data.dietary !== undefined ? data.dietary || null : sql`dietary`},
+        updated_at = NOW()
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    return result[0];
+  },
+  
+  async deleteGuest(id: string) {
+    const result = await sql`
+      DELETE FROM guests 
       WHERE id = ${id}
       RETURNING *
     `;

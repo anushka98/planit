@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE TABLE IF NOT EXISTS guests (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL,
+    email VARCHAR(255),
     phone VARCHAR(50),
     rsvp VARCHAR(20) NOT NULL CHECK (rsvp IN ('confirmed', 'pending', 'declined')),
     plus_one BOOLEAN DEFAULT FALSE,

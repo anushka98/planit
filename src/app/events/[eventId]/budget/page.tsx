@@ -72,11 +72,9 @@ export default function EventBudgetPage() {
 
     const budgetResult = await getBudgetLinesForEvent(eventId);
     if (budgetResult.success && budgetResult.budgetLines) {
-      let lines = budgetResult.budgetLines;
-      
       // "Others" is just a normal category - user can manually budget for it
       // We don't auto-fill it with remaining budget
-      setBudgetLines(lines);
+      setBudgetLines(budgetResult.budgetLines as BudgetLine[]);
     }
 
     setLoading(false);

@@ -15,11 +15,11 @@ import { Badge } from "./ui/badge";
 interface Guest {
   id: number;
   name: string;
-  email: string;
-  phone: string;
+  email?: string;
+  phone?: string;
   rsvp: "confirmed" | "pending" | "declined";
   plusOne: boolean;
-  dietaryRestrictions: string;
+  dietaryRestrictions?: string;
 }
 
 const initialGuests: Guest[] = [
@@ -48,11 +48,11 @@ export function Guests() {
 
   const filteredGuests = guests.filter(guest =>
     guest.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    guest.email.toLowerCase().includes(searchTerm.toLowerCase())
+    guest.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleAddGuest = () => {
-    if (!newGuest.name || !newGuest.email) return;
+    if (!newGuest.name) return;
     
     const guest: Guest = {
       id: Math.max(...guests.map(g => g.id), 0) + 1,

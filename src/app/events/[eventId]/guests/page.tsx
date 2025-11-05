@@ -12,21 +12,37 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Search, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Plus, Search, Loader2, Pencil, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle 
+} from "@/components/ui/alert-dialog";
 import { getEventById } from "@/app/actions/event-actions";
-import { getGuestsForEvent, addGuest, updateGuestRSVP } from "@/app/actions/guest-actions";
+import { getGuestsForEvent, addGuest, updateGuestRSVP, updateGuest, deleteGuest } from "@/app/actions/guest-actions";
 
 interface Guest {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   phone?: string;
   rsvp: string;
   plus_one?: boolean;
   dietary?: string;
 }
+
+// RSVP options constant to avoid repetition
+const RSVP_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "declined", label: "Declined" },
+] as const;
 
 export default function EventGuestsPage() {
   const params = useParams();
@@ -39,7 +55,10 @@ export default function EventGuestsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
 
   const toggleDarkMode = () => {
     setTheme(darkMode ? "light" : "dark");
@@ -55,7 +74,7 @@ export default function EventGuestsPage() {
 
     const guestsResult = await getGuestsForEvent(eventId);
     if (guestsResult.success && guestsResult.guests) {
-      setGuests(guestsResult.guests);
+      setGuests(guestsResult.guests as Guest[]);
     }
 
     setLoading(false);
@@ -85,32 +104,46 @@ export default function EventGuestsPage() {
     fetchData();
   };
 
+  const handleEditGuest = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedGuest) return;
+
+    const formData = new FormData(e.currentTarget);
+    const result = await updateGuest(selectedGuest.id, formData);
+    
+    if (result.success) {
+      setIsEditDialogOpen(false);
+      setSelectedGuest(null);
+      fetchData();
+    }
+  };
+
+  const handleDeleteGuest = async () => {
+    if (!selectedGuest) return;
+
+    const result = await deleteGuest(selectedGuest.id);
+    
+    if (result.success) {
+      setIsDeleteDialogOpen(false);
+      setSelectedGuest(null);
+      fetchData();
+    }
+  };
+
+  const openEditDialog = (guest: Guest) => {
+    setSelectedGuest(guest);
+    setIsEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (guest: Guest) => {
+    setSelectedGuest(guest);
+    setIsDeleteDialogOpen(true);
+  };
+
   const filteredGuests = guests.filter(guest =>
     guest.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    guest.email.toLowerCase().includes(searchTerm.toLowerCase())
+    guest.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  const getRSVPBadge = (rsvp: string) => {
-    const styles = {
-      confirmed: { bg: "var(--light-sage)", color: "var(--sage-green)" },
-      pending: { bg: "var(--light-gold)", color: "var(--muted-gold)" },
-      declined: { bg: "var(--light-blush)", color: "var(--blush-pink)" }
-    };
-    const style = styles[rsvp as keyof typeof styles] || styles.pending;
-    
-    return (
-      <Badge 
-        variant="outline" 
-        style={{ 
-          backgroundColor: style.bg, 
-          borderColor: style.color, 
-          color: style.color 
-        }}
-      >
-        {rsvp}
-      </Badge>
-    );
-  };
 
   const stats = {
     total: guests.length,
@@ -165,8 +198,8 @@ export default function EventGuestsPage() {
                       <Input id="name" name="name" required />
                     </div>
                     <div>
-                      <Label htmlFor="email">Email *</Label>
-                      <Input id="email" name="email" type="email" required />
+                      <Label htmlFor="email">Email</Label>
+                      <Input id="email" name="email" type="email" />
                     </div>
                     <div>
                       <Label htmlFor="phone">Phone</Label>
@@ -179,9 +212,11 @@ export default function EventGuestsPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="confirmed">Confirmed</SelectItem>
-                          <SelectItem value="declined">Declined</SelectItem>
+                          {RSVP_OPTIONS.map(option => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -270,6 +305,7 @@ export default function EventGuestsPage() {
                           <TableHead>RSVP</TableHead>
                           <TableHead className="hidden sm:table-cell">Plus One</TableHead>
                           <TableHead className="hidden xl:table-cell">Dietary</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -287,9 +323,11 @@ export default function EventGuestsPage() {
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="pending">Pending</SelectItem>
-                                  <SelectItem value="confirmed">Confirmed</SelectItem>
-                                  <SelectItem value="declined">Declined</SelectItem>
+                                  {RSVP_OPTIONS.map(option => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                      {option.label}
+                                    </SelectItem>
+                                  ))}
                                 </SelectContent>
                               </Select>
                             </TableCell>
@@ -297,6 +335,26 @@ export default function EventGuestsPage() {
                               {guest.plus_one ? "Yes" : "No"}
                             </TableCell>
                             <TableCell className="hidden xl:table-cell">{guest.dietary || '—'}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => openEditDialog(guest)}
+                                  className="h-8 w-8"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => openDeleteDialog(guest)}
+                                  className="h-8 w-8 text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -308,6 +366,118 @@ export default function EventGuestsPage() {
           </div>
         </main>
       </div>
+
+      {/* Edit Guest Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Guest</DialogTitle>
+          </DialogHeader>
+          {selectedGuest && (
+            <form onSubmit={handleEditGuest} className="space-y-4">
+              <div>
+                <Label htmlFor="edit-name">Name *</Label>
+                <Input 
+                  id="edit-name" 
+                  name="name" 
+                  defaultValue={selectedGuest.name}
+                  required 
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-email">Email</Label>
+                <Input 
+                  id="edit-email" 
+                  name="email" 
+                  type="email"
+                  defaultValue={selectedGuest.email || ''}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-phone">Phone</Label>
+                <Input 
+                  id="edit-phone" 
+                  name="phone" 
+                  type="tel"
+                  defaultValue={selectedGuest.phone || ''}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-rsvp">RSVP Status</Label>
+                <Select name="rsvp" defaultValue={selectedGuest.rsvp}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RSVP_OPTIONS.map(option => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="edit-plusOne" 
+                  name="plusOne" 
+                  value="true"
+                  defaultChecked={selectedGuest.plus_one}
+                />
+                <Label htmlFor="edit-plusOne" className="cursor-pointer">Plus One</Label>
+              </div>
+              <div>
+                <Label htmlFor="edit-dietary">Dietary Restrictions</Label>
+                <Input 
+                  id="edit-dietary" 
+                  name="dietary"
+                  defaultValue={selectedGuest.dietary || ''}
+                />
+              </div>
+              <div className="flex gap-3 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsEditDialogOpen(false)} 
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="flex-1 bg-sage-green hover:bg-sage-green/90"
+                >
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Guest Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete {selectedGuest?.name} from the guest list. 
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteGuest}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

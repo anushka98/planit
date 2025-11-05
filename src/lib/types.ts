@@ -16,7 +16,7 @@ export type RSVPStatus = "confirmed" | "pending" | "declined";
 export interface Guest {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   phone?: string;
   rsvp: RSVPStatus;
   plusOne?: boolean;

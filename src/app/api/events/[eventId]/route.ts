@@ -4,10 +4,11 @@ import { db } from '@/lib/db';
 // GET /api/events/[eventId] - Get specific event
 export async function GET(
   request: Request,
-  { params }: { params: { eventId: string } }
+  { params }: { params: Promise<{ eventId: string }> }
 ) {
   try {
-    const event = await db.getEventById(params.eventId);
+    const { eventId } = await params;
+    const event = await db.getEventById(eventId);
     
     if (!event) {
       return NextResponse.json(

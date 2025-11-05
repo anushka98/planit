@@ -17,6 +17,7 @@ import { getGuestsForEvent } from "@/app/actions/guest-actions";
 import { getTasksForEvent } from "@/app/actions/task-actions";
 import { getBudgetLinesForEvent } from "@/app/actions/budget-actions";
 import { getVendorsForEvent } from "@/app/actions/vendor-actions";
+import { BudgetLine } from "@/lib/types";
 
 // Dynamically import chart components
 const BudgetPieChart = dynamic(
@@ -46,7 +47,7 @@ export default function EventDashboardPage() {
 
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
-  const [budgetLines, setBudgetLines] = useState<any[]>([]);
+  const [budgetLines, setBudgetLines] = useState<BudgetLine[]>([]);
   const [upcomingTasks, setUpcomingTasks] = useState<any[]>([]);
   const [stats, setStats] = useState({
     totalGuests: 0,
@@ -72,7 +73,7 @@ export default function EventDashboardPage() {
       // Fetch event details
       const eventResult = await getEventById(eventId);
       if (eventResult.success && eventResult.event) {
-        setEvent(eventResult.event);
+        setEvent(eventResult.event as Event);
       }
 
       // Fetch guests for stats
@@ -115,7 +116,7 @@ export default function EventDashboardPage() {
       // Fetch budget for stats
       const budgetResult = await getBudgetLinesForEvent(eventId);
       if (budgetResult.success && budgetResult.budgetLines) {
-        setBudgetLines(budgetResult.budgetLines);
+        setBudgetLines(budgetResult.budgetLines as BudgetLine[]);
         const totalBudgeted = budgetResult.budgetLines.reduce((sum: number, line: any) => sum + Number(line.budgeted), 0);
         const totalSpent = budgetResult.budgetLines.reduce((sum: number, line: any) => sum + Number(line.spent), 0);
         setStats(prev => ({
