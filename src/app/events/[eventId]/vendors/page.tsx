@@ -9,13 +9,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Loader2, DollarSign } from "lucide-react";
+import { Plus, Loader2, DollarSign, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle 
+} from "@/components/ui/alert-dialog";
 import { getEventById } from "@/app/actions/event-actions";
-import { getVendorsForEvent, addVendor } from "@/app/actions/vendor-actions";
+import { getVendorsForEvent, addVendor, updateVendor, deleteVendor } from "@/app/actions/vendor-actions";
 import { getBudgetLinesForEvent } from "@/app/actions/budget-actions";
 
 interface Vendor {
@@ -28,6 +39,17 @@ interface Vendor {
   paid: number;
   due_date?: string;
   status: string;
+  notes?: string;
+}
+
+interface Event {
+  id: string;
+  name: string;
+  type: string;
+  date: string;
+  time?: string;
+  venue?: string;
+  description?: string;
 }
 
 export default function EventVendorsPage() {
@@ -36,12 +58,17 @@ export default function EventVendorsPage() {
   const { theme, setTheme } = useTheme();
   const darkMode = theme === "dark";
 
-  const [eventName, setEventName] = useState("");
+  const [event, setEvent] = useState<Event | null>(null);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [budgetCategories, setBudgetCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isNewCategoryDialogOpen, setIsNewCategoryDialogOpen] = useState(false);
+  const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const toggleDarkMode = () => {
@@ -51,18 +78,24 @@ export default function EventVendorsPage() {
   const fetchData = async () => {
     setLoading(true);
     
-    const eventResult = await getEventById(eventId);
+    // Fetch all data in parallel for better performance
+    const [eventResult, vendorsResult, budgetResult] = await Promise.all([
+      getEventById(eventId),
+      getVendorsForEvent(eventId),
+      getBudgetLinesForEvent(eventId)
+    ]);
+
+    // Process event data
     if (eventResult.success && eventResult.event) {
-      setEventName(eventResult.event.name);
+      setEvent(eventResult.event as Event);
     }
 
-    const vendorsResult = await getVendorsForEvent(eventId);
+    // Process vendors data
     if (vendorsResult.success && vendorsResult.vendors) {
       setVendors(vendorsResult.vendors as Vendor[]);
     }
 
-    // Fetch budget categories for dropdown
-    const budgetResult = await getBudgetLinesForEvent(eventId);
+    // Process budget categories for dropdown
     if (budgetResult.success && budgetResult.budgetLines) {
       const categories = budgetResult.budgetLines.map((line: any) => line.category);
       // Always include "Others" category for miscellaneous expenses
@@ -108,6 +141,86 @@ export default function EventVendorsPage() {
     }
   };
 
+  const handleEditVendor = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!editingVendor) return;
+
+    const formData = new FormData(e.currentTarget);
+    
+    // Category must be selected from dropdown
+    if (!selectedCategory) {
+      alert("Please select a category from the dropdown");
+      return;
+    }
+    
+    formData.set("category", selectedCategory);
+
+    const result = await updateVendor(editingVendor.id, formData, eventId);
+    if (result.success) {
+      setIsEditDialogOpen(false);
+      setEditingVendor(null);
+      setSelectedCategory("");
+      fetchData();
+    } else {
+      alert(result.error || "Failed to update vendor");
+    }
+  };
+
+  const openEditDialog = (vendor: Vendor) => {
+    setEditingVendor(vendor);
+    setSelectedCategory(vendor.category);
+    setIsEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (vendor: Vendor) => {
+    setEditingVendor(vendor);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteVendor = async () => {
+    if (!editingVendor) return;
+
+    const result = await deleteVendor(editingVendor.id, eventId);
+    
+    if (result.success) {
+      setIsDeleteDialogOpen(false);
+      setEditingVendor(null);
+      fetchData();
+    } else {
+      alert(result.error || "Failed to delete vendor");
+    }
+  };
+
+  const handleCategoryChange = (value: string) => {
+    if (value === "__create_new__") {
+      setIsNewCategoryDialogOpen(true);
+    } else {
+      setSelectedCategory(value);
+    }
+  };
+
+  const handleCreateNewCategory = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmedName = newCategoryName.trim();
+    
+    if (!trimmedName) {
+      alert("Please enter a category name");
+      return;
+    }
+    
+    // Check if category already exists
+    if (budgetCategories.includes(trimmedName)) {
+      alert("This category already exists");
+      return;
+    }
+    
+    // Add new category to the list and select it
+    setBudgetCategories([...budgetCategories, trimmedName]);
+    setSelectedCategory(trimmedName);
+    setNewCategoryName("");
+    setIsNewCategoryDialogOpen(false);
+  };
+
   const getStatusBadge = (status: string) => {
     const styles = {
       'paid': { bg: "var(--sage-green)/20", color: "var(--sage-green)" },
@@ -138,7 +251,7 @@ export default function EventVendorsPage() {
     <div className="flex h-screen overflow-hidden bg-background">
       <EventSidebar 
         eventId={eventId}
-        eventName={eventName}
+        eventName={event?.name}
         isMobileOpen={isMobileSidebarOpen}
         onMobileClose={() => setIsMobileSidebarOpen(false)}
       />
@@ -147,6 +260,8 @@ export default function EventVendorsPage() {
         <Header 
           darkMode={darkMode} 
           onToggleDarkMode={toggleDarkMode}
+          eventDate={event?.date}
+          eventVenue={event?.venue}
           onMenuClick={() => setIsMobileSidebarOpen(true)}
         />
         
@@ -181,7 +296,11 @@ export default function EventVendorsPage() {
                     </div>
                     <div>
                       <Label htmlFor="category">Category *</Label>
-                      <Select value={selectedCategory} onValueChange={setSelectedCategory} required>
+                      <Select 
+                        value={selectedCategory} 
+                        onValueChange={handleCategoryChange} 
+                        required
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Select a budget category" />
                         </SelectTrigger>
@@ -197,10 +316,13 @@ export default function EventVendorsPage() {
                               </SelectItem>
                             ))
                           )}
+                          <SelectItem value="__create_new__" className="text-sage-green font-medium">
+                            + Create New Category
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground mt-2">
-                        💡 Select from budget categories. Use "Others" for miscellaneous expenses.
+                        💡 Select from budget categories or create a new one.
                       </p>
                     </div>
                     <div>
@@ -223,8 +345,25 @@ export default function EventVendorsPage() {
                       <Label htmlFor="dueDate">Due Date</Label>
                       <Input id="dueDate" name="dueDate" type="date" />
                     </div>
+                    <div>
+                      <Label htmlFor="notes">Notes</Label>
+                      <Textarea 
+                        id="notes" 
+                        name="notes" 
+                        placeholder="Add any additional notes about this vendor..."
+                        rows={3}
+                      />
+                    </div>
                     <div className="flex gap-3 pt-4">
-                      <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} className="flex-1">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => {
+                          setIsDialogOpen(false);
+                          setSelectedCategory("");
+                        }} 
+                        className="flex-1"
+                      >
                         Cancel
                       </Button>
                       <Button 
@@ -232,6 +371,181 @@ export default function EventVendorsPage() {
                         className="flex-1 bg-sage-green hover:bg-sage-green/90"
                       >
                         Add Vendor
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+
+              {/* Edit Vendor Dialog */}
+              <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Edit Vendor</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleEditVendor} className="space-y-4">
+                    <div>
+                      <Label htmlFor="edit-name">Vendor Name *</Label>
+                      <Input 
+                        id="edit-name" 
+                        name="name" 
+                        defaultValue={editingVendor?.name}
+                        required 
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-category">Category *</Label>
+                      <Select 
+                        value={selectedCategory} 
+                        onValueChange={handleCategoryChange} 
+                        required
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a budget category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {budgetCategories.length === 0 ? (
+                            <SelectItem value="none" disabled>
+                              No budget categories yet
+                            </SelectItem>
+                          ) : (
+                            budgetCategories.map((category) => (
+                              <SelectItem key={category} value={category}>
+                                {category}
+                              </SelectItem>
+                            ))
+                          )}
+                          <SelectItem value="__create_new__" className="text-sage-green font-medium">
+                            + Create New Category
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        💡 Select from budget categories or create a new one.
+                      </p>
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-contact">Contact Phone</Label>
+                      <Input 
+                        id="edit-contact" 
+                        name="contact" 
+                        type="tel" 
+                        defaultValue={editingVendor?.contact || ''}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-email">Email</Label>
+                      <Input 
+                        id="edit-email" 
+                        name="email" 
+                        type="email" 
+                        defaultValue={editingVendor?.email || ''}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-total">Total Cost *</Label>
+                      <Input 
+                        id="edit-total" 
+                        name="total" 
+                        type="number" 
+                        step="0.01" 
+                        min="0" 
+                        defaultValue={editingVendor?.total}
+                        required 
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-paid">Amount Paid</Label>
+                      <Input 
+                        id="edit-paid" 
+                        name="paid" 
+                        type="number" 
+                        step="0.01" 
+                        min="0" 
+                        defaultValue={editingVendor?.paid}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-dueDate">Due Date</Label>
+                      <Input 
+                        id="edit-dueDate" 
+                        name="dueDate" 
+                        type="date" 
+                        defaultValue={editingVendor?.due_date || ''}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-notes">Notes</Label>
+                      <Textarea 
+                        id="edit-notes" 
+                        name="notes" 
+                        placeholder="Add any additional notes about this vendor..."
+                        rows={3}
+                        defaultValue={editingVendor?.notes || ''}
+                      />
+                    </div>
+                    <div className="flex gap-3 pt-4">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => {
+                          setIsEditDialogOpen(false);
+                          setEditingVendor(null);
+                          setSelectedCategory("");
+                        }} 
+                        className="flex-1"
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        className="flex-1 bg-sage-green hover:bg-sage-green/90"
+                      >
+                        Update Vendor
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+
+              {/* New Category Dialog */}
+              <Dialog open={isNewCategoryDialogOpen} onOpenChange={setIsNewCategoryDialogOpen}>
+                <DialogContent className="max-w-sm">
+                  <DialogHeader>
+                    <DialogTitle>Create New Category</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleCreateNewCategory} className="space-y-4">
+                    <div>
+                      <Label htmlFor="new-category-name">Category Name *</Label>
+                      <Input 
+                        id="new-category-name"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="e.g., Entertainment, Decorations"
+                        required
+                        autoFocus
+                      />
+                      <p className="text-xs text-muted-foreground mt-2">
+                        This category will be available for budget tracking and vendor assignment.
+                      </p>
+                    </div>
+                    <div className="flex gap-3 pt-2">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => {
+                          setIsNewCategoryDialogOpen(false);
+                          setNewCategoryName("");
+                        }} 
+                        className="flex-1"
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        className="flex-1 bg-sage-green hover:bg-sage-green/90"
+                      >
+                        Create Category
                       </Button>
                     </div>
                   </form>
@@ -296,6 +610,7 @@ export default function EventVendorsPage() {
                           <TableHead className="text-right">Paid</TableHead>
                           <TableHead className="hidden lg:table-cell">Due Date</TableHead>
                           <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -314,6 +629,26 @@ export default function EventVendorsPage() {
                             </TableCell>
                             <TableCell className="hidden lg:table-cell">{vendor.due_date || '—'}</TableCell>
                             <TableCell>{getStatusBadge(vendor.status)}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => openEditDialog(vendor)}
+                                  className="h-8 w-8"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => openDeleteDialog(vendor)}
+                                  className="h-8 w-8 text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -325,6 +660,30 @@ export default function EventVendorsPage() {
           </div>
         </main>
       </div>
+
+      {/* Delete Vendor Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete {editingVendor?.name} from the vendor list. 
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteVendor}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

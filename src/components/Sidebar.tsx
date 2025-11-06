@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,6 +21,7 @@ interface SidebarProps {
   onMobileClose?: () => void;
 }
 
+// Define menu items outside component to avoid recreation
 const menuItems = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/" },
   { id: "guests", label: "Guests", icon: Users, href: "/guests" },
@@ -29,15 +31,15 @@ const menuItems = [
   { id: "settings", label: "Settings", icon: Settings, href: "/settings" },
 ];
 
-export function Sidebar({ activeTab, isMobileOpen = false, onMobileClose }: SidebarProps) {
+function SidebarComponent({ activeTab, isMobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
   
   const sidebarContent = (
     <motion.aside
-      initial={{ x: -20, opacity: 0 }}
+      initial={false}
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: -300, opacity: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
       className="w-64 bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] h-screen flex flex-col relative z-50"
     >
       {/* Close button for mobile */}
@@ -115,3 +117,6 @@ export function Sidebar({ activeTab, isMobileOpen = false, onMobileClose }: Side
     </>
   );
 }
+
+// Export memoized version to prevent unnecessary re-renders
+export const Sidebar = memo(SidebarComponent);

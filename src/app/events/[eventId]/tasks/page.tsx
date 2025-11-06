@@ -12,10 +12,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle 
+} from "@/components/ui/alert-dialog";
 import { getEventById } from "@/app/actions/event-actions";
-import { getTasksForEvent, addTask, updateTaskStatus } from "@/app/actions/task-actions";
+import { getTasksForEvent, addTask, updateTaskStatus, updateTask, deleteTask } from "@/app/actions/task-actions";
 
 interface Task {
   id: string;
@@ -27,18 +37,31 @@ interface Task {
   priority: string;
 }
 
+interface Event {
+  id: string;
+  name: string;
+  type: string;
+  date: string;
+  time?: string;
+  venue?: string;
+  description?: string;
+}
+
 export default function EventTasksPage() {
   const params = useParams();
   const eventId = params.eventId as string;
   const { theme, setTheme } = useTheme();
   const darkMode = theme === "dark";
 
-  const [eventName, setEventName] = useState("");
+  const [event, setEvent] = useState<Event | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState("all");
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
   const toggleDarkMode = () => {
     setTheme(darkMode ? "light" : "dark");
@@ -47,12 +70,18 @@ export default function EventTasksPage() {
   const fetchData = async () => {
     setLoading(true);
     
-    const eventResult = await getEventById(eventId);
+    // Fetch all data in parallel for better performance
+    const [eventResult, tasksResult] = await Promise.all([
+      getEventById(eventId),
+      getTasksForEvent(eventId)
+    ]);
+
+    // Process event data
     if (eventResult.success && eventResult.event) {
-      setEventName(eventResult.event.name);
+      setEvent(eventResult.event as Event);
     }
 
-    const tasksResult = await getTasksForEvent(eventId);
+    // Process tasks data
     if (tasksResult.success && tasksResult.tasks) {
       setTasks(tasksResult.tasks as Task[]);
     }
@@ -82,6 +111,42 @@ export default function EventTasksPage() {
   const handleStatusChange = async (taskId: string, newStatus: string) => {
     await updateTaskStatus(taskId, newStatus);
     fetchData();
+  };
+
+  const handleEditTask = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedTask) return;
+
+    const formData = new FormData(e.currentTarget);
+    const result = await updateTask(selectedTask.id, formData);
+    
+    if (result.success) {
+      setIsEditDialogOpen(false);
+      setSelectedTask(null);
+      fetchData();
+    }
+  };
+
+  const handleDeleteTask = async () => {
+    if (!selectedTask) return;
+
+    const result = await deleteTask(selectedTask.id);
+    
+    if (result.success) {
+      setIsDeleteDialogOpen(false);
+      setSelectedTask(null);
+      fetchData();
+    }
+  };
+
+  const openEditDialog = (task: Task) => {
+    setSelectedTask(task);
+    setIsEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (task: Task) => {
+    setSelectedTask(task);
+    setIsDeleteDialogOpen(true);
   };
 
   const filteredTasks = filterStatus === "all"
@@ -143,7 +208,7 @@ export default function EventTasksPage() {
     <div className="flex h-screen overflow-hidden bg-background">
       <EventSidebar 
         eventId={eventId}
-        eventName={eventName}
+        eventName={event?.name}
         isMobileOpen={isMobileSidebarOpen}
         onMobileClose={() => setIsMobileSidebarOpen(false)}
       />
@@ -152,6 +217,8 @@ export default function EventTasksPage() {
         <Header 
           darkMode={darkMode} 
           onToggleDarkMode={toggleDarkMode}
+          eventDate={event?.date}
+          eventVenue={event?.venue}
           onMenuClick={() => setIsMobileSidebarOpen(true)}
         />
         
@@ -339,6 +406,22 @@ export default function EventTasksPage() {
                               <SelectItem value="completed">Completed</SelectItem>
                             </SelectContent>
                           </Select>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => openEditDialog(task)}
+                            className="h-8 w-8"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => openDeleteDialog(task)}
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
                       </div>
                     </CardContent>
@@ -349,6 +432,120 @@ export default function EventTasksPage() {
           </div>
         </main>
       </div>
+
+      {/* Edit Task Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Task</DialogTitle>
+          </DialogHeader>
+          {selectedTask && (
+            <form onSubmit={handleEditTask} className="space-y-4">
+              <div>
+                <Label htmlFor="edit-title">Title *</Label>
+                <Input 
+                  id="edit-title" 
+                  name="title" 
+                  defaultValue={selectedTask.title}
+                  required 
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-description">Description</Label>
+                <Textarea 
+                  id="edit-description" 
+                  name="description" 
+                  rows={3}
+                  defaultValue={selectedTask.description || ''}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-assignee">Assignee</Label>
+                <Input 
+                  id="edit-assignee" 
+                  name="assignee"
+                  defaultValue={selectedTask.assignee || ''}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-dueDate">Due Date</Label>
+                <Input 
+                  id="edit-dueDate" 
+                  name="dueDate" 
+                  type="date"
+                  defaultValue={selectedTask.due_date || ''}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-status">Status</Label>
+                <Select name="status" defaultValue={selectedTask.status}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todo">To Do</SelectItem>
+                    <SelectItem value="in-progress">In Progress</SelectItem>
+                    <SelectItem value="completed">Completed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edit-priority">Priority</Label>
+                <Select name="priority" defaultValue={selectedTask.priority}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex gap-3 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsEditDialogOpen(false)} 
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="flex-1 bg-sage-green hover:bg-sage-green/90"
+                >
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Task Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{selectedTask?.title}" from the task list. 
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteTask}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

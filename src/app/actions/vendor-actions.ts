@@ -45,6 +45,7 @@ export async function addVendor(formData: FormData) {
     const total = parseFloat(formData.get("total") as string);
     const paid = parseFloat(formData.get("paid") as string) || 0;
     const dueDate = formData.get("dueDate") as string;
+    const notes = formData.get("notes") as string;
     const eventId = formData.get("eventId") as string;
 
     if (!name || !category || isNaN(total) || !eventId) {
@@ -69,6 +70,7 @@ export async function addVendor(formData: FormData) {
       dueDate,
       status,
       eventId,
+      notes,
     });
 
     // Sync vendor payment with budget
@@ -108,6 +110,55 @@ export async function updateVendorPayment(vendorId: string, paid: number, eventI
   }
 }
 
+// Server Action to update a vendor
+export async function updateVendor(vendorId: string, formData: FormData, eventId: string) {
+  try {
+    const name = formData.get("name") as string;
+    const category = formData.get("category") as string;
+    const contact = formData.get("contact") as string;
+    const email = formData.get("email") as string;
+    const total = formData.get("total") ? parseFloat(formData.get("total") as string) : undefined;
+    const paid = formData.get("paid") ? parseFloat(formData.get("paid") as string) : undefined;
+    const dueDate = formData.get("dueDate") as string;
+    const notes = formData.get("notes") as string;
+
+    if (!vendorId || !name || !category || total === undefined) {
+      return { error: "Vendor ID, name, category, and total are required" };
+    }
+
+    // Get the old vendor data to compare categories
+    const vendors = await db.getVendorsByEvent(eventId);
+    const oldVendor = vendors.find((v: any) => v.id === vendorId);
+    const oldCategory = oldVendor?.category;
+
+    const vendor = await db.updateVendor(vendorId, {
+      name,
+      category,
+      contact,
+      email,
+      total,
+      paid,
+      dueDate,
+      notes,
+    });
+
+    // Sync vendor payments with budget
+    // If category changed, update both old and new categories
+    if (oldCategory && oldCategory !== category) {
+      await syncVendorPaymentToBudget(eventId, oldCategory, 0);
+    }
+    await syncVendorPaymentToBudget(eventId, category, paid || 0);
+
+    revalidatePath(`/events/${eventId}/vendors`);
+    revalidatePath(`/events/${eventId}/budget`);
+    revalidatePath(`/events/${eventId}`);
+    return { success: true, vendor };
+  } catch (error) {
+    console.error("Error updating vendor:", error);
+    return { error: "Failed to update vendor" };
+  }
+}
+
 // Server Action to get vendors for an event
 export async function getVendorsForEvent(eventId: string) {
   try {
@@ -120,6 +171,34 @@ export async function getVendorsForEvent(eventId: string) {
   } catch (error) {
     console.error("Error fetching vendors:", error);
     return { error: "Failed to fetch vendors" };
+  }
+}
+
+// Server Action to delete a vendor
+export async function deleteVendor(vendorId: string, eventId: string) {
+  try {
+    if (!vendorId) {
+      return { error: "Vendor ID is required" };
+    }
+
+    // Get vendor data before deletion to sync budget
+    const vendors = await db.getVendorsByEvent(eventId);
+    const vendor = vendors.find((v: any) => v.id === vendorId);
+    
+    await db.deleteVendor(vendorId);
+    
+    // Sync vendor payment with budget after deletion
+    if (vendor && vendor.category) {
+      await syncVendorPaymentToBudget(eventId, vendor.category, 0);
+    }
+    
+    revalidatePath(`/events/${eventId}/vendors`);
+    revalidatePath(`/events/${eventId}/budget`);
+    revalidatePath(`/events/${eventId}`);
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting vendor:", error);
+    return { error: "Failed to delete vendor" };
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import dynamic from "next/dynamic";
@@ -18,6 +18,7 @@ import { getTasksForEvent } from "@/app/actions/task-actions";
 import { getBudgetLinesForEvent } from "@/app/actions/budget-actions";
 import { getVendorsForEvent } from "@/app/actions/vendor-actions";
 import { BudgetLine } from "@/lib/types";
+import { formatDate, calculateDaysUntil } from "@/lib/utils";
 
 // Dynamically import chart components
 const BudgetPieChart = dynamic(
@@ -62,22 +63,29 @@ export default function EventDashboardPage() {
   });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  const toggleDarkMode = () => {
+  const toggleDarkMode = useCallback(() => {
     setTheme(darkMode ? "light" : "dark");
-  };
+  }, [darkMode, setTheme]);
 
   useEffect(() => {
     const fetchEventData = async () => {
       setLoading(true);
 
-      // Fetch event details
-      const eventResult = await getEventById(eventId);
+      // Fetch all data in parallel for much better performance
+      const [eventResult, guestsResult, tasksResult, vendorsResult, budgetResult] = await Promise.all([
+        getEventById(eventId),
+        getGuestsForEvent(eventId),
+        getTasksForEvent(eventId),
+        getVendorsForEvent(eventId),
+        getBudgetLinesForEvent(eventId)
+      ]);
+
+      // Process event details
       if (eventResult.success && eventResult.event) {
         setEvent(eventResult.event as Event);
       }
 
-      // Fetch guests for stats
-      const guestsResult = await getGuestsForEvent(eventId);
+      // Process guests for stats
       if (guestsResult.success && guestsResult.guests) {
         const confirmed = guestsResult.guests.filter((g: any) => g.rsvp === 'confirmed').length;
         const pending = guestsResult.guests.filter((g: any) => g.rsvp === 'pending').length;
@@ -89,8 +97,7 @@ export default function EventDashboardPage() {
         }));
       }
 
-      // Fetch tasks for stats
-      const tasksResult = await getTasksForEvent(eventId);
+      // Process tasks for stats
       if (tasksResult.success && tasksResult.tasks) {
         const completed = tasksResult.tasks.filter((t: any) => t.status === 'completed').length;
         const upcoming = tasksResult.tasks.filter((t: any) => t.status !== 'completed').slice(0, 5);
@@ -102,8 +109,7 @@ export default function EventDashboardPage() {
         }));
       }
 
-      // Fetch vendors for stats
-      const vendorsResult = await getVendorsForEvent(eventId);
+      // Process vendors for stats
       if (vendorsResult.success && vendorsResult.vendors) {
         const paid = vendorsResult.vendors.filter((v: any) => v.status === 'paid').length;
         setStats(prev => ({
@@ -113,8 +119,7 @@ export default function EventDashboardPage() {
         }));
       }
 
-      // Fetch budget for stats
-      const budgetResult = await getBudgetLinesForEvent(eventId);
+      // Process budget for stats
       if (budgetResult.success && budgetResult.budgetLines) {
         setBudgetLines(budgetResult.budgetLines as BudgetLine[]);
         const totalBudgeted = budgetResult.budgetLines.reduce((sum: number, line: any) => sum + Number(line.budgeted), 0);
@@ -134,45 +139,27 @@ export default function EventDashboardPage() {
     }
   }, [eventId]);
 
-  const formatDate = (dateStr: string) => {
-    try {
-      return new Date(dateStr).toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  // Memoize calculated values to avoid recalculation on every render
+  const remaining = useMemo(() => stats.totalBudgeted - stats.totalSpent, [stats.totalBudgeted, stats.totalSpent]);
+  const percentageSpent = useMemo(() => stats.totalBudgeted > 0 ? (stats.totalSpent / stats.totalBudgeted) * 100 : 0, [stats.totalBudgeted, stats.totalSpent]);
+  const guestConfirmationRate = useMemo(() => stats.totalGuests > 0 ? (stats.confirmedGuests / stats.totalGuests) * 100 : 0, [stats.totalGuests, stats.confirmedGuests]);
+  const taskCompletionRate = useMemo(() => stats.totalTasks > 0 ? (stats.completedTasks / stats.totalTasks) * 100 : 0, [stats.totalTasks, stats.completedTasks]);
 
-  const calculateDaysUntil = (dateStr: string) => {
-    try {
-      const eventDate = new Date(dateStr);
-      const today = new Date();
-      const diffTime = eventDate.getTime() - today.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays;
-    } catch {
-      return null;
-    }
-  };
-
-  const remaining = stats.totalBudgeted - stats.totalSpent;
-  const percentageSpent = stats.totalBudgeted > 0 ? (stats.totalSpent / stats.totalBudgeted) * 100 : 0;
-  const guestConfirmationRate = stats.totalGuests > 0 ? (stats.confirmedGuests / stats.totalGuests) * 100 : 0;
-  const taskCompletionRate = stats.totalTasks > 0 ? (stats.completedTasks / stats.totalTasks) * 100 : 0;
-
-  // Prepare chart data
-  const budgetChartData = budgetLines.slice(0, 5).map((line, index) => {
+  // Memoize chart data to avoid recreating array on every render
+  const budgetChartData = useMemo(() => {
     const colors = ['#8B9D83', '#E8B4B8', '#9B87B8', '#F4A460', '#87CEEB'];
-    return {
+    return budgetLines.slice(0, 5).map((line, index) => ({
       name: line.category,
       value: Number(line.budgeted),
       color: colors[index % colors.length]
-    };
-  });
+    }));
+  }, [budgetLines]);
+
+  // Memoize days until calculation (must be before conditional returns to follow Rules of Hooks)
+  const daysUntil = useMemo(() => {
+    if (!event?.date) return null;
+    return calculateDaysUntil(event.date);
+  }, [event?.date]);
 
   if (loading) {
     return (
@@ -193,8 +180,6 @@ export default function EventDashboardPage() {
     );
   }
 
-  const daysUntil = calculateDaysUntil(event.date);
-
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <EventSidebar 
@@ -209,12 +194,15 @@ export default function EventDashboardPage() {
           darkMode={darkMode} 
           onToggleDarkMode={toggleDarkMode}
           onMenuClick={() => setIsMobileSidebarOpen(true)}
+          eventDate={event.date}
+          eventVenue={event.venue}
         />
         
         <main className="flex-1 overflow-y-auto p-4 md:p-8">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2 }}
             className="max-w-7xl mx-auto space-y-6"
           >
             {/* Countdown Card */}
@@ -242,7 +230,7 @@ export default function EventDashboardPage() {
                     <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
-                        <span>{formatDate(event.date)}</span>
+                        <span>{formatDate(event.date, 'long')}</span>
                       </div>
                       {event.time && (
                         <div className="flex items-center gap-2">

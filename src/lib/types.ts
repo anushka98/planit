@@ -50,6 +50,7 @@ export interface Vendor {
   paid: number;
   dueDate?: string;
   status: VendorStatus;
+  notes?: string;
 }
 
 // Budget types

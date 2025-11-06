@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,23 +21,24 @@ interface EventSidebarProps {
   onMobileClose?: () => void;
 }
 
-export function EventSidebar({ eventId, eventName, isMobileOpen = false, onMobileClose }: EventSidebarProps) {
+function EventSidebarComponent({ eventId, eventName, isMobileOpen = false, onMobileClose }: EventSidebarProps) {
   const pathname = usePathname();
   
-  const menuItems = [
+  // Memoize menu items to avoid recreation on every render
+  const menuItems = useMemo(() => [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: `/events/${eventId}` },
     { id: "guests", label: "Guests", icon: Users, href: `/events/${eventId}/guests` },
     { id: "tasks", label: "Tasks", icon: CheckSquare, href: `/events/${eventId}/tasks` },
     { id: "vendors", label: "Vendors", icon: Briefcase, href: `/events/${eventId}/vendors` },
     { id: "budget", label: "Budget", icon: DollarSign, href: `/events/${eventId}/budget` },
-  ];
+  ], [eventId]);
   
   const sidebarContent = (
     <motion.aside
-      initial={{ x: -20, opacity: 0 }}
+      initial={false}
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: -300, opacity: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
       className="w-64 bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] h-screen flex flex-col relative z-50"
     >
       {/* Close button for mobile */}
@@ -132,4 +134,7 @@ export function EventSidebar({ eventId, eventName, isMobileOpen = false, onMobil
     </>
   );
 }
+
+// Export memoized version to prevent unnecessary re-renders
+export const EventSidebar = memo(EventSidebarComponent);
 

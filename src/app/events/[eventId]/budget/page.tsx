@@ -41,13 +41,24 @@ interface BudgetLine {
   spent: number;
 }
 
+interface Event {
+  id: string;
+  name: string;
+  type: string;
+  date: string;
+  time?: string;
+  venue?: string;
+  description?: string;
+  total_budget?: number;
+}
+
 export default function EventBudgetPage() {
   const params = useParams();
   const eventId = params.eventId as string;
   const { theme, setTheme } = useTheme();
   const darkMode = theme === "dark";
 
-  const [eventName, setEventName] = useState("");
+  const [event, setEvent] = useState<Event | null>(null);
   const [totalBudget, setTotalBudget] = useState(0);
   const [budgetLines, setBudgetLines] = useState<BudgetLine[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,13 +75,19 @@ export default function EventBudgetPage() {
   const fetchData = async () => {
     setLoading(true);
     
-    const eventResult = await getEventById(eventId);
+    // Fetch all data in parallel for better performance
+    const [eventResult, budgetResult] = await Promise.all([
+      getEventById(eventId),
+      getBudgetLinesForEvent(eventId)
+    ]);
+
+    // Process event data
     if (eventResult.success && eventResult.event) {
-      setEventName(eventResult.event.name);
+      setEvent(eventResult.event as Event);
       setTotalBudget(Number(eventResult.event.total_budget) || 0);
     }
 
-    const budgetResult = await getBudgetLinesForEvent(eventId);
+    // Process budget data
     if (budgetResult.success && budgetResult.budgetLines) {
       // "Others" is just a normal category - user can manually budget for it
       // We don't auto-fill it with remaining budget
@@ -203,7 +220,7 @@ export default function EventBudgetPage() {
     <div className="flex h-screen overflow-hidden bg-background">
       <EventSidebar 
         eventId={eventId}
-        eventName={eventName}
+        eventName={event?.name}
         isMobileOpen={isMobileSidebarOpen}
         onMobileClose={() => setIsMobileSidebarOpen(false)}
       />
@@ -212,6 +229,8 @@ export default function EventBudgetPage() {
         <Header 
           darkMode={darkMode} 
           onToggleDarkMode={toggleDarkMode}
+          eventDate={event?.date}
+          eventVenue={event?.venue}
           onMenuClick={() => setIsMobileSidebarOpen(true)}
         />
         

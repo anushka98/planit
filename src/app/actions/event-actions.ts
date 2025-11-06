@@ -87,3 +87,54 @@ export async function updateEventTotalBudget(eventId: string, totalBudget: numbe
   }
 }
 
+// Server Action to update an event
+export async function updateEvent(eventId: string, formData: FormData) {
+  try {
+    const name = formData.get("name") as string;
+    const type = formData.get("type") as string;
+    const date = formData.get("date") as string;
+    const time = formData.get("time") as string;
+    const venue = formData.get("venue") as string;
+    const description = formData.get("description") as string;
+    const totalBudget = formData.get("totalBudget") ? parseFloat(formData.get("totalBudget") as string) : undefined;
+
+    if (!eventId) {
+      return { error: "Event ID is required" };
+    }
+
+    const event = await db.updateEvent(eventId, {
+      name,
+      type,
+      date,
+      time,
+      venue,
+      description,
+      totalBudget,
+    });
+
+    revalidatePath("/events");
+    revalidatePath(`/events/${eventId}`);
+    return { success: true, event };
+  } catch (error) {
+    console.error("Error updating event:", error);
+    return { error: "Failed to update event" };
+  }
+}
+
+// Server Action to delete an event
+export async function deleteEvent(eventId: string) {
+  try {
+    if (!eventId) {
+      return { error: "Event ID is required" };
+    }
+
+    await db.deleteEvent(eventId);
+    
+    revalidatePath("/events");
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting event:", error);
+    return { error: "Failed to delete event" };
+  }
+}
+

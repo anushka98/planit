@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Users, Calendar, Loader2, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { getEvents } from "@/app/actions/event-actions";
+import { formatDateSimple, calculateDaysUntil } from "@/lib/utils";
 
 interface Event {
   id: string;
@@ -17,6 +19,7 @@ interface Event {
   description?: string;
 }
 
+// Define animation variants once outside component to avoid recreation
 const containerVariants = {
   hidden: { opacity: 0 },
   show: {
@@ -50,51 +53,16 @@ export function Dashboard() {
     fetchEvents();
   }, []);
 
-  const formatDate = (dateString: string) => {
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', { 
-        month: 'long', 
-        day: 'numeric', 
-        year: 'numeric' 
-      });
-    } catch {
-      return dateString;
-    }
-  };
-
-  const calculateDaysUntil = (dateString: string) => {
-    try {
-      const eventDate = new Date(dateString);
-      const today = new Date();
-      const diffTime = eventDate.getTime() - today.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays;
-    } catch {
-      return null;
-    }
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    show: { y: 0, opacity: 1 }
-  };
+  // Memoize navigation callback to prevent re-creation
+  const navigateToEvents = useCallback(() => {
+    router.push('/events');
+  }, [router]);
 
   return (
     <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
       className="p-4 md:p-8 space-y-6"
     >
       {/* Header */}
@@ -108,7 +76,7 @@ export function Dashboard() {
           </p>
         </div>
         <Button 
-          onClick={() => router.push('/events')}
+          onClick={navigateToEvents}
           className="bg-sage-green hover:bg-sage-green/90 w-full sm:w-auto"
         >
           <Plus className="mr-2 h-4 w-4" />
@@ -125,8 +93,7 @@ export function Dashboard() {
 
       {/* Empty State */}
       {!loading && events.length === 0 && (
-        <motion.div variants={itemVariants}>
-          <Card className="border-dashed">
+        <Card className="border-dashed">
             <CardContent className="flex flex-col items-center justify-center py-12">
               <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
               <h3 className="text-lg font-semibold mb-2">No events yet</h3>
@@ -134,7 +101,7 @@ export function Dashboard() {
                 Get started by creating your first event. Plan weddings, birthdays, corporate events, and more!
               </p>
               <Button 
-                onClick={() => router.push('/events')}
+                onClick={navigateToEvents}
                 className="bg-sage-green hover:bg-sage-green/90"
               >
                 <Plus className="mr-2 h-4 w-4" />
@@ -142,7 +109,6 @@ export function Dashboard() {
               </Button>
             </CardContent>
           </Card>
-        </motion.div>
       )}
 
       {/* Events Grid */}
@@ -161,16 +127,8 @@ export function Dashboard() {
               const isPast = daysUntil !== null && daysUntil < 0;
 
               return (
-                <motion.div 
-                  key={event.id} 
-                  variants={itemVariants}
-                  whileHover={{ y: -4 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <Card 
-                    className="border shadow-sm hover:shadow-lg transition-all cursor-pointer h-full"
-                    onClick={() => router.push(`/events/${event.id}`)}
-                  >
+                <Link key={event.id} href={`/events/${event.id}`} prefetch>
+                  <Card className="border shadow-sm hover:shadow-lg transition-all cursor-pointer h-full">
                     <CardHeader>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
@@ -179,7 +137,7 @@ export function Dashboard() {
                           </CardTitle>
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <Calendar className="h-4 w-4 flex-shrink-0" />
-                            <span className="truncate">{formatDate(event.date)}</span>
+                            <span className="truncate">{formatDateSimple(event.date)}</span>
                           </div>
                         </div>
                         <div className={`px-2 py-1 rounded text-xs font-medium whitespace-nowrap ${
@@ -234,7 +192,7 @@ export function Dashboard() {
                       )}
                     </CardContent>
                   </Card>
-                </motion.div>
+                </Link>
               );
             })}
           </div>

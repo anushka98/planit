@@ -68,3 +68,51 @@ export async function getTasksForEvent(eventId: string) {
   }
 }
 
+// Server Action to update a task
+export async function updateTask(taskId: string, formData: FormData) {
+  try {
+    const title = formData.get("title") as string;
+    const description = formData.get("description") as string;
+    const assignee = formData.get("assignee") as string;
+    const dueDate = formData.get("dueDate") as string;
+    const status = formData.get("status") as string;
+    const priority = formData.get("priority") as string;
+
+    if (!taskId) {
+      return { error: "Task ID is required" };
+    }
+
+    const task = await db.updateTask(taskId, {
+      title,
+      description,
+      assignee,
+      dueDate,
+      status,
+      priority,
+    });
+
+    revalidatePath("/tasks");
+    return { success: true, task };
+  } catch (error) {
+    console.error("Error updating task:", error);
+    return { error: "Failed to update task" };
+  }
+}
+
+// Server Action to delete a task
+export async function deleteTask(taskId: string) {
+  try {
+    if (!taskId) {
+      return { error: "Task ID is required" };
+    }
+
+    await db.deleteTask(taskId);
+    
+    revalidatePath("/tasks");
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting task:", error);
+    return { error: "Failed to delete task" };
+  }
+}
+

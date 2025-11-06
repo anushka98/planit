@@ -43,6 +43,41 @@ export const db = {
     return result[0];
   },
   
+  async updateEvent(id: string, data: {
+    name?: string;
+    type?: string;
+    date?: string;
+    time?: string;
+    venue?: string;
+    description?: string;
+    totalBudget?: number;
+  }) {
+    const result = await sql`
+      UPDATE events 
+      SET 
+        name = COALESCE(${data.name}, name),
+        type = COALESCE(${data.type}, type),
+        date = COALESCE(${data.date}, date),
+        time = ${data.time !== undefined ? data.time || null : sql`time`},
+        venue = ${data.venue !== undefined ? data.venue || null : sql`venue`},
+        description = ${data.description !== undefined ? data.description || null : sql`description`},
+        total_budget = ${data.totalBudget !== undefined ? data.totalBudget : sql`total_budget`},
+        updated_at = NOW()
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    return result[0];
+  },
+  
+  async deleteEvent(id: string) {
+    const result = await sql`
+      DELETE FROM events 
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    return result[0];
+  },
+  
   // Guests
   async getGuestsByEvent(eventId: string) {
     return await sql`SELECT * FROM guests WHERE event_id = ${eventId} ORDER BY name`;
@@ -130,6 +165,39 @@ export const db = {
     return result[0];
   },
   
+  async updateTask(id: string, data: {
+    title?: string;
+    description?: string;
+    assignee?: string;
+    dueDate?: string;
+    status?: string;
+    priority?: string;
+  }) {
+    const result = await sql`
+      UPDATE tasks 
+      SET 
+        title = COALESCE(${data.title}, title),
+        description = ${data.description !== undefined ? data.description || null : sql`description`},
+        assignee = ${data.assignee !== undefined ? data.assignee || null : sql`assignee`},
+        due_date = ${data.dueDate !== undefined ? data.dueDate || null : sql`due_date`},
+        status = COALESCE(${data.status}, status),
+        priority = COALESCE(${data.priority}, priority),
+        updated_at = NOW()
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    return result[0];
+  },
+  
+  async deleteTask(id: string) {
+    const result = await sql`
+      DELETE FROM tasks 
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    return result[0];
+  },
+  
   // Vendors
   async getVendorsByEvent(eventId: string) {
     return await sql`SELECT * FROM vendors WHERE event_id = ${eventId} ORDER BY name`;
@@ -145,10 +213,11 @@ export const db = {
     dueDate?: string;
     status: string;
     eventId: string;
+    notes?: string;
   }) {
     const result = await sql`
-      INSERT INTO vendors (name, category, contact, email, total, paid, due_date, status, event_id)
-      VALUES (${data.name}, ${data.category}, ${data.contact || null}, ${data.email || null}, ${data.total}, ${data.paid || 0}, ${data.dueDate || null}, ${data.status}, ${data.eventId})
+      INSERT INTO vendors (name, category, contact, email, total, paid, due_date, status, event_id, notes)
+      VALUES (${data.name}, ${data.category}, ${data.contact || null}, ${data.email || null}, ${data.total}, ${data.paid || 0}, ${data.dueDate || null}, ${data.status}, ${data.eventId}, ${data.notes || null})
       RETURNING *
     `;
     return result[0];
@@ -164,6 +233,48 @@ export const db = {
             ELSE 'pending'
           END,
           updated_at = NOW()
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    return result[0];
+  },
+  
+  async updateVendor(id: string, data: {
+    name?: string;
+    category?: string;
+    contact?: string;
+    email?: string;
+    total?: number;
+    paid?: number;
+    dueDate?: string;
+    notes?: string;
+  }) {
+    const result = await sql`
+      UPDATE vendors 
+      SET 
+        name = COALESCE(${data.name}, name),
+        category = COALESCE(${data.category}, category),
+        contact = ${data.contact !== undefined ? data.contact || null : sql`contact`},
+        email = ${data.email !== undefined ? data.email || null : sql`email`},
+        total = COALESCE(${data.total}, total),
+        paid = COALESCE(${data.paid}, paid),
+        due_date = ${data.dueDate !== undefined ? data.dueDate || null : sql`due_date`},
+        notes = ${data.notes !== undefined ? data.notes || null : sql`notes`},
+        status = CASE 
+          WHEN COALESCE(${data.paid}, paid) >= COALESCE(${data.total}, total) THEN 'paid'
+          WHEN COALESCE(${data.paid}, paid) > 0 THEN 'partial'
+          ELSE 'pending'
+        END,
+        updated_at = NOW()
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    return result[0];
+  },
+  
+  async deleteVendor(id: string) {
+    const result = await sql`
+      DELETE FROM vendors 
       WHERE id = ${id}
       RETURNING *
     `;

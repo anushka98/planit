@@ -44,13 +44,23 @@ const RSVP_OPTIONS = [
   { value: "declined", label: "Declined" },
 ] as const;
 
+interface Event {
+  id: string;
+  name: string;
+  type: string;
+  date: string;
+  time?: string;
+  venue?: string;
+  description?: string;
+}
+
 export default function EventGuestsPage() {
   const params = useParams();
   const eventId = params.eventId as string;
   const { theme, setTheme } = useTheme();
   const darkMode = theme === "dark";
 
-  const [eventName, setEventName] = useState("");
+  const [event, setEvent] = useState<Event | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -67,12 +77,18 @@ export default function EventGuestsPage() {
   const fetchData = async () => {
     setLoading(true);
     
-    const eventResult = await getEventById(eventId);
+    // Fetch all data in parallel for better performance
+    const [eventResult, guestsResult] = await Promise.all([
+      getEventById(eventId),
+      getGuestsForEvent(eventId)
+    ]);
+
+    // Process event data
     if (eventResult.success && eventResult.event) {
-      setEventName(eventResult.event.name);
+      setEvent(eventResult.event as Event);
     }
 
-    const guestsResult = await getGuestsForEvent(eventId);
+    // Process guests data
     if (guestsResult.success && guestsResult.guests) {
       setGuests(guestsResult.guests as Guest[]);
     }
@@ -156,7 +172,7 @@ export default function EventGuestsPage() {
     <div className="flex h-screen overflow-hidden bg-background">
       <EventSidebar 
         eventId={eventId}
-        eventName={eventName}
+        eventName={event?.name}
         isMobileOpen={isMobileSidebarOpen}
         onMobileClose={() => setIsMobileSidebarOpen(false)}
       />
@@ -166,6 +182,8 @@ export default function EventGuestsPage() {
           darkMode={darkMode} 
           onToggleDarkMode={toggleDarkMode}
           onMenuClick={() => setIsMobileSidebarOpen(true)}
+          eventDate={event?.date}
+          eventVenue={event?.venue}
         />
         
         <main className="flex-1 overflow-y-auto p-4 md:p-8">
